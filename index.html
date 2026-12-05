@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>明日讣告 · 沅川晚报最后一版</title>
+<meta name="description" content="一家停刊十七年的地方晚报，还在排队发布明天的讣告。">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%231a1714'/%3E%3Ctext x='16' y='23' font-size='20' text-anchor='middle' fill='%23c9b98a' font-family='serif'%3E%E5%91%8A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<a href="#viewport" class="skip-link">跳到正文</a>
+<div id="grain" aria-hidden="true"></div>
+<div id="scanlines" aria-hidden="true"></div>
+
+<!-- ================= 启动页 ================= -->
+<section id="start-screen" aria-label="启动页">
+  <div class="start-bg"></div>
+  <div class="start-shade"></div>
+  <div class="start-panel">
+    <div class="start-kicker">沅川晚报 · 最后一版 · 2009—2026</div>
+    <h1 class="start-title">明日讣告</h1>
+    <div class="start-en">TOMORROW'S OBITUARY</div>
+    <p class="start-sub">一家停刊十七年的晚报，<br>还在排队发布明天的讣告。</p>
+    <nav class="start-menu" aria-label="主菜单">
+      <button id="btn-start" class="start-btn primary">开始游戏</button>
+      <button id="btn-continue" class="start-btn" disabled>继续游戏</button>
+      <button id="btn-oldpaper" class="start-btn hidden">旧报纸</button>
+      <button id="btn-settings" class="start-btn">设置</button>
+      <button id="btn-about" class="start-btn">关于 / 内容警告</button>
+    </nav>
+    <div class="start-foot">建议佩戴耳机 · 无时间限制 · 单周目 65—95 分钟</div>
+    <div id="start-ending" class="start-ending hidden"></div>
+  </div>
+  <div class="start-version">v2.0 · 内部试玩版</div>
+</section>
+
+<!-- ================= 游戏壳 ================= -->
+<div id="game" class="hidden">
+  <header id="topbar">
+    <div class="tb-group">
+      <button id="btn-back" class="tb-btn" title="后退" aria-label="后退">‹</button>
+      <button id="btn-forward" class="tb-btn" title="前进" aria-label="前进">›</button>
+      <button id="btn-refresh" class="tb-btn" title="刷新" aria-label="刷新">↻</button>
+    </div>
+    <form id="address-form" class="tb-address" autocomplete="off">
+      <span class="tb-scheme">http://</span>
+      <input id="address" type="text" spellcheck="false" aria-label="地址栏" placeholder="www.yuancheng-evening.com">
+      <button type="submit" class="tb-go" aria-label="打开地址">转到</button>
+    </form>
+    <div class="tb-group">
+      <button id="btn-bookmarks" class="tb-btn wide" aria-label="收藏夹">收藏夹 ▾</button>
+      <span id="status-stamp" class="tb-stamp">本版待签</span>
+      <button id="btn-clip" class="tb-btn wide" aria-label="剪报">剪报 <span id="clip-count">0</span></button>
+      <button id="btn-mute" class="tb-btn" aria-label="静音">♪</button>
+    </div>
+    <div id="bookmarks-menu" class="dropdown hidden"></div>
+  </header>
+
+  <main id="viewport" aria-live="polite" tabindex="-1"></main>
+
+  <aside id="drawer" class="drawer" aria-label="剪报" aria-hidden="true">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-kicker">CLIPPINGS</div>
+        <h2>剪报</h2>
+      </div>
+      <button id="drawer-close" class="drawer-close" aria-label="关闭">×</button>
+    </div>
+    <p class="drawer-hint">系统不判断有用没用。你可以存，也可以不存。</p>
+    <div id="clip-list" class="clip-list"></div>
+    <button id="clip-current" class="drawer-save">保存当前页</button>
+  </aside>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <div id="loading" class="loading hidden">
+    <div class="loading-box">
+      <div class="loading-title">沅川晚报</div>
+      <div class="loading-text" id="loading-text">正在连接 www.yuancheng-evening.com …</div>
+      <div class="loading-bar"><i></i></div>
+      <div class="loading-small">正在恢复 2009 年 11 月 7 日备份</div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
