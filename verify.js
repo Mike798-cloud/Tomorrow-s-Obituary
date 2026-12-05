@@ -1,0 +1,26 @@
+// 开发门禁：静态检查引用、内联尺寸、图片复用。运行：node verify.js
+const fs = require('fs'), vm = require('vm'), path = require('path');
+const root = __dirname;
+const data = fs.readFileSync(path.join(root, 'js/data.js'), 'utf8');
+const ctx = { console };
+vm.createContext(ctx);
+vm.runInContext(data + ';globalThis.__D={PAGES,HIDDEN,INFO_LABELS};', ctx);
+const routes = Object.keys(ctx.__D.PAGES).concat(Object.keys(ctx.__D.HIDDEN));
+const inlineW = (data.match(/max-width:\s*\d+px/g) || []).length;
+const inlineF = (data.match(/font-size:\s*\d+px/g) || []).length;
+const imgs = [...data.matchAll(/assets\/([\w.-]+\.jpg)/g)].map(m => m[1]);
+const uniq = [...new Set(imgs)];
+const missing = uniq.filter(f => !fs.existsSync(path.join(root, 'assets', f)));
+const counts = {};
+imgs.forEach(f => { counts[f] = (counts[f] || 0) + 1; });
+const links = [...data.matchAll(/L\('([^']+)'/g)].map(m => m[1]);
+const missingLinks = [...new Set(links)].filter(r => !routes.includes(r));
+const reuse = Object.entries(counts).filter(([, v]) => v > 2).map(([k, v]) => k + ':' + v);
+console.log('routes', routes.length, 'hidden', Object.keys(ctx.__D.HIDDEN).length);
+console.log('inline max-width', inlineW, '| inline font px', inlineF);
+console.log('images', uniq.length, '| missing', missing.length);
+console.log('links', new Set(links).size, '| missing', missingLinks.length);
+console.log('reuse >2', reuse.length ? reuse.join(', ') : 'none');
+const fail = inlineW || inlineF || missing.length || missingLinks.length;
+console.log(fail ? 'FAIL' : 'PASS');
+process.exitCode = fail ? 1 : 0;

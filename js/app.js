@@ -792,6 +792,13 @@
     const viewport = $('#viewport');
     if (!viewport) return;
     viewport.innerHTML = page.render(state);
+    appendSiteFoot(r, page.site);
+    appendSiteNav(page.site);
+    ensureH1(page.title);
+    $$('img', viewport).forEach(img => {
+      img.loading = 'lazy';
+      img.decoding = 'async';
+    });
     $$('.info', viewport).forEach(el => {
       if (has(el.dataset.info)) el.classList.add('known');
     });
@@ -805,11 +812,71 @@
 
     const addr = $('#address');
     if (addr) addr.value = fakeUrl(r);
+    const surl = $('#status-url');
+    if (surl) surl.textContent = fakeUrl(r);
     refreshStatus();
     bindPage();
     viewport.scrollTop = 0;
     try { viewport.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     save();
+  }
+
+  function appendSiteFoot(r, siteKey) {
+    const viewport = $('#viewport');
+    if (!viewport) return;
+    const siteEl = $('.site', viewport);
+    if (!siteEl) return;
+    if (siteEl.matches('.site-last,.site-404,.site-403')) return;
+    if (siteEl.querySelector('.portal-footer,.forum-foot,.site-foot,.admin-box')) return;
+    const siteMeta = Object.values(SITE_MAP).find(s => s.site === siteKey);
+    const name = siteMeta ? siteMeta.name : '沅川市';
+    const foot = document.createElement('footer');
+    foot.className = 'site-foot';
+    const inner = document.createElement('div');
+    inner.className = 'foot-inner';
+    inner.textContent = '© 2009 ' + name + '　·　' + fakeUrl(r) + '　·　最佳浏览 1024×768';
+    foot.appendChild(inner);
+    siteEl.appendChild(foot);
+  }
+
+  function navLink(route, text) {
+    return '<a class="navlink" data-route="' + route + '">' + text + '</a>';
+  }
+
+  function appendSiteNav(siteKey) {
+    const viewport = $('#viewport');
+    if (!viewport) return;
+    if (siteKey === 'portal') {
+      const mast = $('.portal-mast', viewport);
+      if (!mast || $('.portal-nav', viewport)) return;
+      const items = [
+        ['/portal', '首页'], ['/portal/news', '本地新闻'], ['/portal/classifieds', '分类广告'],
+        ['/portal/archive', '旧刊'], ['/portal/tv', '电视'], ['/portal/weather', '天气'],
+        ['/forum', '论坛'], ['/bus', '公交']
+      ];
+      mast.insertAdjacentHTML('afterend', '<nav class="portal-nav" aria-label="站内导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    } else if (siteKey === 'forum') {
+      const head = $('.forum-head', viewport);
+      if (!head || $('.forum-nav', viewport)) return;
+      const items = [
+        ['/forum', '论坛首页'], ['/forum/board/demolition', '拆迁交流'],
+        ['/forum/board/rent', '租房信息'], ['/forum/board/football', '足球版'], ['/forum/recover', '站务公告']
+      ];
+      head.insertAdjacentHTML('afterend', '<nav class="forum-nav" aria-label="论坛导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    }
+  }
+
+  function ensureH1(title) {
+    const viewport = $('#viewport');
+    if (!viewport) return;
+    const siteEl = $('.site', viewport) || viewport;
+    if (siteEl.querySelector('h1')) return;
+    const h = document.createElement('h1');
+    h.className = 'sr-only';
+    h.textContent = title || document.title;
+    siteEl.prepend(h);
   }
 
   function bindPage() {
@@ -1084,7 +1151,7 @@
           if (msg) msg.textContent = '红圈里有一把红雨伞。伞柄上刻着 L.Q.。';
           if (!has('red_umbrella')) {
             learn('red_umbrella', true);
-            toast('记下：红雨伞（工地合影）');
+            toast('记下：红雨伞（相册照片里的红点）');
           }
         } else {
           if (ring) ring.classList.remove('show');
