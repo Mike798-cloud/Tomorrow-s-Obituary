@@ -32,11 +32,15 @@
     <div class="start-foot">建议佩戴耳机 · 无时间限制 · 单周目 65—95 分钟</div>
     <div id="start-ending" class="start-ending hidden"></div>
   </div>
-  <div class="start-version">v2.5</div>
+  <div class="start-version">v3.0</div>
 </section>
 
 <!-- ================= 游戏壳 ================= -->
 <div id="game" class="hidden">
+  <nav id="tabbar" class="tabbar" aria-label="网站标签页">
+    <div id="tab-list" class="tab-list" role="tablist"></div>
+    <button id="btn-sites" class="tab-add" title="打开网站" aria-label="打开网站">＋</button>
+  </nav>
   <header id="topbar">
     <div class="tb-group">
       <button id="btn-back" class="tb-btn" title="后退" aria-label="后退">‹</button>
@@ -50,8 +54,7 @@
     </form>
     <div class="tb-group">
       <button id="btn-bookmarks" class="tb-btn wide" aria-label="收藏夹">收藏夹 ▾</button>
-      <span id="status-stamp" class="tb-stamp">本版待签</span>
-      <button id="btn-clip" class="tb-btn wide" aria-label="剪报">剪报 <span id="clip-count">0</span></button>
+      <button id="btn-records" class="tb-btn wide" aria-label="调查记录">调查记录 <span id="record-count">0</span></button>
       <button id="btn-mute" class="tb-btn" aria-label="静音">♪</button>
     </div>
     <div id="bookmarks-menu" class="dropdown hidden"></div>
@@ -66,17 +69,16 @@
     <span class="sb-zone">Internet | 保护模式：关闭</span>
   </footer>
 
-  <aside id="drawer" class="drawer" aria-label="剪报" aria-hidden="true">
+  <aside id="drawer" class="drawer" aria-label="调查记录" aria-hidden="true">
     <div class="drawer-head">
       <div>
-        <div class="drawer-kicker">CLIPPINGS</div>
-        <h2>剪报</h2>
+        <div class="drawer-kicker">INVESTIGATION LOG</div>
+        <h2>调查记录</h2>
       </div>
       <button id="drawer-close" class="drawer-close" aria-label="关闭">×</button>
     </div>
-    <p class="drawer-hint">系统不判断有用没用。你可以存，也可以不存。</p>
-    <div id="clip-list" class="clip-list"></div>
-    <button id="clip-current" class="drawer-save">保存当前页</button>
+    <p class="drawer-hint">只收录你亲自发现的信息，不判断真假，也不替你拼出真相。</p>
+    <div id="record-list" class="record-list"></div>
   </aside>
 
   <div id="modal-root"></div>

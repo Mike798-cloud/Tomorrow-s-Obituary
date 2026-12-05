@@ -10,11 +10,12 @@
   const state = {
     info: [],
     flags: {},
-    clips: [],
     ending: null,
     settings: { ...DEFAULT_SETTINGS },
     route: '/portal',
-    visited: ['portal']
+    visited: ['portal'],
+    tabs: [],
+    activeTabId: null
   };
 
   let audioCtx = null;
@@ -30,40 +31,139 @@
   let sortOrder = [];
   let sortItems = [];
   let lastFocused = null;
+  let skipSaveOnUnload = false;
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const has = (id) => state.info.includes(id);
+  let tabSerial = 0;
+
+  function routeSite(route) {
+    const r = normalizeRoute(route);
+    const page = PAGES[r] || HIDDEN[r];
+    if (page && ['portal', 'forum', 'blog', 'bus', 'company', 'archive'].includes(page.site)) return page.site;
+    if (page && ['admin', 'last'].includes(page.site)) return 'portal';
+    if (r.startsWith('/forum')) return 'forum';
+    if (r.startsWith('/blog')) return 'blog';
+    if (r.startsWith('/bus')) return 'bus';
+    if (r.startsWith('/company')) return 'company';
+    if (r.startsWith('/archive')) return 'archive';
+    return 'portal';
+  }
+
+  function routeTitle(route) {
+    const page = PAGES[route] || HIDDEN[route];
+    return page ? String(page.title).split(' - ')[0] : '未找到页面';
+  }
+
+  function createTab(route = '/portal') {
+    const r = normalizeRoute(route);
+    return {
+      id: 'tab-' + Date.now().toString(36) + '-' + (++tabSerial),
+      site: routeSite(r), route: r, title: routeTitle(r),
+      history: [r], historyIndex: 0, scroll: {}
+    };
+  }
+
+  function activeTab() {
+    return state.tabs.find(t => t.id === state.activeTabId) || state.tabs[0] || null;
+  }
+
+  function ensureTabs() {
+    if (!state.tabs.length) {
+      const tab = createTab(state.route || '/portal');
+      state.tabs = [tab];
+      state.activeTabId = tab.id;
+    }
+    if (!activeTab()) state.activeTabId = state.tabs[0].id;
+    const tab = activeTab();
+    if (tab) state.route = tab.route;
+  }
+
+  function rememberScroll() {
+    if (!currentRendered) return;
+    const tab = activeTab();
+    const viewport = $('#viewport');
+    if (tab && viewport && state.route) tab.scroll[state.route] = viewport.scrollTop;
+  }
+
+  function restoreTabs(rawTabs, activeId, fallbackRoute) {
+    const ids = new Set();
+    const sites = new Set();
+    const restored = [];
+    (Array.isArray(rawTabs) ? rawTabs : []).slice(0, 6).forEach(raw => {
+      if (!raw || typeof raw !== 'object') return;
+      const r = normalizeRoute(raw.route || '/portal');
+      const site = routeSite(r);
+      if (sites.has(site)) return;
+      let id = typeof raw.id === 'string' && raw.id ? raw.id : 'tab-restored-' + (++tabSerial);
+      if (ids.has(id)) id += '-' + (++tabSerial);
+      let history = Array.isArray(raw.history) ? raw.history.filter(x => typeof x === 'string').slice(-60).map(normalizeRoute) : [];
+      if (!history.length) history = [r];
+      if (!history.includes(r)) history.push(r);
+      const scroll = {};
+      if (raw.scroll && typeof raw.scroll === 'object') {
+        Object.keys(raw.scroll).forEach(k => {
+          const n = Number(raw.scroll[k]);
+          if (Number.isFinite(n) && n >= 0) scroll[normalizeRoute(k)] = n;
+        });
+      }
+      const savedIndex = Number(raw.historyIndex);
+      restored.push({
+        id, site, route: r, title: routeTitle(r), history,
+        historyIndex: Number.isFinite(savedIndex) ? Math.max(0, Math.min(savedIndex, history.length - 1)) : history.length - 1,
+        scroll
+      });
+      restored[restored.length - 1].route = history[restored[restored.length - 1].historyIndex];
+      restored[restored.length - 1].site = routeSite(restored[restored.length - 1].route);
+      ids.add(id); sites.add(site);
+    });
+    state.tabs = restored;
+    state.activeTabId = restored.some(t => t.id === activeId) ? activeId : (restored[0] && restored[0].id);
+    if (!state.tabs.length && fallbackRoute) {
+      const tab = createTab(fallbackRoute);
+      state.tabs = [tab]; state.activeTabId = tab.id;
+    }
+    ensureTabs();
+  }
 
   /* ---------------- 存档 ---------------- */
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
+      if (!raw) { ensureTabs(); return false; }
       const d = JSON.parse(raw);
-      if (Array.isArray(d.info)) state.info = d.info;
+      if (Array.isArray(d.info)) state.info = d.info.filter(id => INFO_LABELS[id]);
       if (d.flags) state.flags = d.flags;
-      if (Array.isArray(d.clips)) state.clips = d.clips;
       if (d.ending) state.ending = d.ending;
       if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
-      if (d.route) state.route = d.route;
+      if (d.route) state.route = normalizeRoute(d.route);
       if (Array.isArray(d.visited)) state.visited = d.visited;
+      restoreTabs(d.tabs, d.activeTabId, state.route || '/portal');
       return true;
-    } catch (e) { return false; }
+    } catch (e) { ensureTabs(); return false; }
   }
 
   function save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        info: state.info, flags: state.flags, clips: state.clips,
+        info: state.info, flags: state.flags,
         ending: state.ending, settings: state.settings, route: state.route,
-        visited: state.visited
+        visited: state.visited, tabs: state.tabs, activeTabId: state.activeTabId
       }));
     } catch (e) { /* 隐私模式忽略 */ }
   }
 
+  function clearSaveAndReload() {
+    skipSaveOnUnload = true;
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 隐私模式忽略 */ }
+    try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+    location.reload();
+  }
+
   function hasSave() {
-    return state.info.length > 0 || !!state.ending || state.clips.length > 0 || state.visited.length > 1;
+    return state.info.length > 0 || !!state.ending || state.visited.length > 1 ||
+      state.tabs.length > 1 || state.tabs.some(t => t.route !== '/portal' || t.history.length > 1);
   }
 
   /* ---------------- 音频（程序化合成原创氛围配乐） ---------------- */
@@ -557,9 +657,10 @@
     state.info.push(id);
     save();
     $$('.info[data-info="' + id + '"]').forEach(n => n.classList.add('known'));
-    toast('已收入剪报：' + INFO_LABELS[id]);
+    toast('已记录信息：' + INFO_LABELS[id]);
     sfx('reveal');
     refreshStatus();
+    renderRecords();
     if (!noRerender && !$('.overlay')) {
       setTimeout(() => {
         if (!state.route) return;
@@ -569,43 +670,36 @@
   }
 
   function refreshStatus() {
-    const can = has('original');
-    const stamp = $('#status-stamp');
-    if (stamp) stamp.textContent = can ? '可签' : '本版待签';
-    document.body.classList.toggle('can-sign', can);
-    const cc = $('#clip-count');
-    if (cc) cc.textContent = String(state.clips.length);
+    const count = $('#record-count');
+    if (count) count.textContent = String(state.info.length);
+    const back = $('#btn-back'), forward = $('#btn-forward');
+    const tab = activeTab();
+    if (back) back.disabled = !tab || tab.historyIndex <= 0;
+    if (forward) forward.disabled = !tab || tab.historyIndex >= tab.history.length - 1;
   }
 
-  /* ---------------- 剪报 ---------------- */
-  function clipCurrent() {
-    const route = state.route;
-    const title = (document.title || route).replace(' · 明日讣告', '');
-    if (state.clips.some(c => c.route === route)) { toast('这一页已经剪过了'); return; }
-    state.clips.unshift({ route, title });
-    if (state.clips.length > 20) state.clips.pop();
-    save();
-    renderClips();
-    toast('已剪入：' + title);
-    sfx('click');
-  }
-
-  function renderClips() {
-    const list = $('#clip-list');
+  /* ---------------- 调查记录 ---------------- */
+  function renderRecords() {
+    const list = $('#record-list');
     if (!list) return;
-    if (!state.clips.length) {
-      list.innerHTML = '<div class="clip-empty">还没有剪过东西。<br>读到想留的页面，可以存进来。</div>';
+    if (!state.info.length) {
+      list.innerHTML = '<div class="record-empty">还没有调查记录。<br>点击网页中的信息，记录会自动出现在这里。</div>';
     } else {
-      list.innerHTML = state.clips.map((c, i) =>
-        `<div class="clip-item" data-clip-index="${i}"><b>${escapeHtml(c.title)}</b><span>${escapeHtml(fakeUrl(c.route))}</span></div>`
-      ).join('');
-      $$('.clip-item', list).forEach(el => el.addEventListener('click', () => {
-        const c = state.clips[Number(el.dataset.clipIndex)];
-        if (c) { closeDrawer(); navigate(c.route); }
+      list.innerHTML = state.info.map((id, index) => {
+        const source = INFO_SOURCES[id] || ['/portal', '来源页面'];
+        return '<button type="button" class="record-item" data-record-route="' + source[0] + '">' +
+          '<span class="record-order">' + String(index + 1).padStart(2, '0') + '</span>' +
+          '<span class="record-copy"><b>' + escapeHtml(INFO_LABELS[id]) + '</b>' +
+          '<small>' + escapeHtml(source[1]) + '</small><code>' + escapeHtml(fakeUrl(source[0])) + '</code></span>' +
+          '<span class="record-open" aria-hidden="true">↗</span></button>';
+      }).join('');
+      $$('.record-item', list).forEach(el => el.addEventListener('click', () => {
+        closeDrawer();
+        navigate(el.dataset.recordRoute);
       }));
     }
-    const cc = $('#clip-count');
-    if (cc) cc.textContent = String(state.clips.length);
+    const count = $('#record-count');
+    if (count) count.textContent = String(state.info.length);
   }
 
   function escapeHtml(s) {
@@ -726,12 +820,7 @@
       save();
     });
     if (clear) clear.addEventListener('click', () => {
-      if (confirm('确定清除存档？此操作不可撤销。')) {
-        localStorage.removeItem(SAVE_KEY);
-        state.info = []; state.flags = {}; state.clips = []; state.ending = null;
-        location.hash = '';
-        location.reload();
-      }
+      if (confirm('确定清除存档？此操作不可撤销。')) clearSaveAndReload();
     });
     if (close) close.addEventListener('click', closeModal);
   }
@@ -742,7 +831,7 @@
     if (!d) return;
     d.classList.add('open');
     d.setAttribute('aria-hidden', 'false');
-    renderClips();
+    renderRecords();
     const c = $('#drawer-close');
     if (c) c.focus();
   }
@@ -753,7 +842,7 @@
     d.classList.remove('open');
     d.setAttribute('aria-hidden', 'true');
     if (was) {
-      const b = $('#btn-clip');
+      const b = $('#btn-records');
       if (b) b.focus();
     }
   }
@@ -764,9 +853,81 @@
     return normalizeRoute(h || '/portal');
   }
 
+  const TAB_ICONS = { portal: '报', forum: '坛', blog: '博', bus: '交', company: '建', archive: '档' };
+
+  function renderTabs() {
+    const list = $('#tab-list');
+    if (!list) return;
+    list.innerHTML = state.tabs.map(tab => {
+      const active = tab.id === state.activeTabId;
+      return '<div class="browser-tab' + (active ? ' active' : '') + '" data-site="' + tab.site + '">' +
+        '<button type="button" class="tab-select" role="tab" aria-selected="' + active + '" data-tab-id="' + escapeHtml(tab.id) + '" title="' + escapeHtml(fakeUrl(tab.route)) + '">' +
+        '<span class="tab-favicon" aria-hidden="true">' + (TAB_ICONS[tab.site] || '页') + '</span>' +
+        '<span class="tab-label">' + escapeHtml(tab.title || routeTitle(tab.route)) + '</span></button>' +
+        '<button type="button" class="tab-close" data-close-tab="' + escapeHtml(tab.id) + '" aria-label="关闭标签页：' + escapeHtml(tab.title) + '"' + (state.tabs.length === 1 ? ' disabled' : '') + '>×</button></div>';
+    }).join('');
+  }
+
+  function activateTab(id) {
+    if (id === state.activeTabId) return;
+    const tab = state.tabs.find(t => t.id === id);
+    if (!tab) return;
+    rememberScroll();
+    state.activeTabId = tab.id;
+    renderRoute(tab.route, true);
+  }
+
+  function closeTab(id) {
+    if (state.tabs.length <= 1) return;
+    const index = state.tabs.findIndex(t => t.id === id);
+    if (index < 0) return;
+    const wasActive = id === state.activeTabId;
+    if (wasActive) rememberScroll();
+    state.tabs.splice(index, 1);
+    if (wasActive) {
+      const next = state.tabs[Math.min(index, state.tabs.length - 1)];
+      state.activeTabId = next.id;
+      renderRoute(next.route, true);
+    } else {
+      renderTabs(); save();
+    }
+  }
+
+  function tabGo(delta) {
+    const tab = activeTab();
+    if (!tab) return;
+    const next = tab.historyIndex + delta;
+    if (next < 0 || next >= tab.history.length) return;
+    rememberScroll();
+    tab.historyIndex = next;
+    tab.route = tab.history[next];
+    tab.site = routeSite(tab.route);
+    renderRoute(tab.route, true);
+  }
+
   function navigate(route) {
     const r = normalizeRoute(route);
-    renderRoute(r, false);
+    ensureTabs();
+    rememberScroll();
+    let tab = activeTab();
+    const site = routeSite(r);
+    if (tab.site !== site) {
+      tab = state.tabs.find(t => t.site === site);
+      if (!tab) {
+        tab = createTab(r);
+        state.tabs.push(tab);
+      }
+      state.activeTabId = tab.id;
+    }
+    if (tab.route !== r) {
+      tab.history = tab.history.slice(0, tab.historyIndex + 1);
+      tab.history.push(r);
+      if (tab.history.length > 60) tab.history.shift();
+      tab.historyIndex = tab.history.length - 1;
+      tab.route = r;
+    }
+    tab.site = site;
+    renderRoute(r, true);
   }
 
   function applyCompanyCrumb(root, page) {
@@ -784,14 +945,27 @@
     tpl.innerHTML = page.render(state);
     appendSiteFoot(tpl, route, page.site);
     appendSiteNav(tpl, page.site);
+    markActiveNav(tpl, route);
     applySiteCrumb(tpl, page, route);
     if (page.site === 'forum') applyForumReply(tpl);
     applyPortalExtras(tpl, route);
     applyBlogExtras(tpl, route);
     if (page.site === 'company' && route !== '/company') applyCompanyCrumb(tpl, page);
     applySiteFacts(tpl, page.site, route);
+    applySiteFrame(tpl, page.site);
     ensureH1(tpl, page.title);
     return tpl;
+  }
+
+  function applySiteFrame(root, siteKey) {
+    if (!['portal', 'forum', 'blog', 'bus', 'company', 'archive'].includes(siteKey)) return;
+    const siteEl = $('.site', root);
+    if (!siteEl || siteEl.matches('.site-last,.site-404,.site-403') || $('.site-frame', siteEl)) return;
+    const frame = document.createElement('div');
+    frame.className = 'site-frame site-frame-' + siteKey;
+    frame.setAttribute('data-frame-site', siteKey);
+    while (siteEl.firstChild) frame.appendChild(siteEl.firstChild);
+    siteEl.appendChild(frame);
   }
 
   function applySiteFacts(root, siteKey, route) {
@@ -825,26 +999,26 @@
 
   function renderRoute(route, fromHash) {
     const r = normalizeRoute(route);
+    ensureTabs();
+    const viewport = $('#viewport');
+    if (!viewport) return;
+    const tab = activeTab();
+    const previousRoute = state.route;
+    const previousScroll = viewport.scrollTop;
+    const preserveScroll = currentRendered === r && !!tab && tab.route === r && previousRoute === r;
+    if (preserveScroll) tab.scroll[r] = previousScroll;
     state.route = r;
     let page = PAGES[r];
-    let isHidden = false;
 
     if (!page && HIDDEN[r]) {
-      isHidden = true;
       page = HIDDEN[r];
       const req = page.requires || [];
       const missing = req.filter(x => !has(x));
-      if (missing.length) {
-        page = r === '/last-edition' ? PAGES['/403'] : PAGES['/404'];
-      }
+      if (missing.length) page = r === '/last-edition' ? PAGES['/403'] : PAGES['/404'];
     }
     if (!page) page = PAGES['/404'];
-
-    // 最后一版：没有原稿就给 403
     if (r === '/last-edition' && !has('original')) page = PAGES['/403'];
 
-    const viewport = $('#viewport');
-    if (!viewport) return;
     viewport.innerHTML = composeSiteHtml(r, page).innerHTML;
     $$('img', viewport).forEach(img => {
       img.loading = 'lazy';
@@ -855,19 +1029,25 @@
     });
     document.title = page.title + ' · 明日讣告';
     currentRendered = r;
+    if (tab) {
+      tab.route = r;
+      tab.site = routeSite(r);
+      tab.title = String(page.title).split(' - ')[0];
+    }
     if (page.site && !state.visited.includes(page.site)) state.visited.push(page.site);
 
-    if (!fromHash && location.hash !== '#' + r) {
-      try { location.hash = '#' + r; } catch (e) { /* ignore */ }
+    if (location.hash !== '#' + r) {
+      try { history.replaceState(null, '', '#' + r); } catch (e) { /* ignore */ }
     }
 
     const addr = $('#address');
     if (addr) addr.value = fakeUrl(r);
     const surl = $('#status-url');
     if (surl) surl.textContent = fakeUrl(r);
+    renderTabs();
     refreshStatus();
     bindPage();
-    viewport.scrollTop = 0;
+    viewport.scrollTop = preserveScroll ? previousScroll : ((tab && tab.scroll[r]) || 0);
     try { viewport.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     save();
   }
@@ -1005,6 +1185,15 @@
       head.insertAdjacentHTML('afterend', '<nav class="blog-nav" aria-label="博客导航">' +
         items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
     }
+  }
+
+  function markActiveNav(root, route) {
+    $$('nav a[data-route]', root).forEach(a => {
+      const active = a.dataset.route === route;
+      a.classList.toggle('active', active);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
   }
 
   const SITE_HOME = {
@@ -1376,7 +1565,7 @@
       }
       openSignConfirm(v);
     } else if (action === 'back') {
-      history.back();
+      tabGo(-1);
     }
   }
 
@@ -1448,11 +1637,11 @@
     if (detail) detail.addEventListener('click', () => {
       if (!has('red_umbrella')) {
         learn('red_umbrella', true);
-        toast('已收入剪报：红雨伞');
+        toast('已记录信息：红雨伞');
         sfx('reveal');
         setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 1200);
       } else {
-        toast('已收入剪报：红雨伞');
+        toast('已记录信息：红雨伞');
       }
     });
     const close = $('#compare-close', wrap);
@@ -1553,9 +1742,7 @@
     document.body.appendChild(el);
     $$('[data-ending]', el).forEach(b => b.addEventListener('click', () => {
       if (b.dataset.ending === 'restart') {
-        localStorage.removeItem(SAVE_KEY);
-        location.hash = '';
-        location.reload();
+        clearSaveAndReload();
       } else {
         el.remove();
         $('#game').classList.add('hidden');
@@ -1575,7 +1762,7 @@
     const oldBtn = $('#btn-oldpaper');
     const sub = $('.start-sub');
     if (cont) cont.disabled = !hasSave() || !!state.ending;
-    if (start) start.textContent = state.ending ? '重新开始' : '开始游戏';
+    if (start) start.textContent = state.ending ? '重新开始' : hasSave() ? '新游戏' : '开始游戏';
     if (oldBtn) oldBtn.classList.toggle('hidden', !state.ending);
     if (sub) {
       if (!sub.dataset.base) sub.dataset.base = sub.innerHTML;
@@ -1597,53 +1784,38 @@
     }
   }
 
-  /* ---------------- 顶栏自动隐藏 ---------------- */
-  let barTimer = null;
-  function showTopbar() {
-    const game = $('#game');
-    if (!game) return;
-    game.classList.remove('bar-hidden');
-    clearTimeout(barTimer);
-    barTimer = setTimeout(() => {
-      const ae = document.activeElement;
-      if (ae && ae.closest && ae.closest('#topbar')) { showTopbar(); return; }
-      $('#bookmarks-menu')?.classList.add('hidden');
-      game.classList.add('bar-hidden');
-    }, 3000);
-  }
-  function initTopbarAutoHide() {
-    const game = $('#game');
-    const bar = $('#topbar');
-    if (!game) return;
-    if (game.dataset.barInit) { showTopbar(); return; }
-    game.dataset.barInit = '1';
-    game.addEventListener('mousemove', (e) => { if (e.clientY <= 10) showTopbar(); });
-    document.addEventListener('touchstart', (e) => {
-      const t = e.touches && e.touches[0];
-      if (t && t.clientY <= 48) showTopbar();
-    }, { passive: true });
-    if (bar) bar.addEventListener('mouseenter', showTopbar);
-    showTopbar();
+  function resetProgress() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 隐私模式忽略 */ }
+    state.info = [];
+    state.flags = {};
+    state.ending = null;
+    state.route = '/portal';
+    state.visited = ['portal'];
+    state.tabs = [];
+    state.activeTabId = null;
+    currentRendered = null;
+    try { history.replaceState(null, '', '#/portal'); } catch (e) { location.hash = '#/portal'; }
+    ensureTabs();
+    renderRecords();
   }
 
   function startGame() {
     initAudio();
+    ensureTabs();
     $('#start-screen').classList.add('hidden');
     $('#game').classList.remove('hidden');
-    initTopbarAutoHide();
+    renderTabs();
+    refreshStatus();
     const loading = $('#loading');
     if (loading) {
       loading.classList.remove('hidden');
       setTimeout(() => {
         loading.classList.add('hidden');
         const raw = location.hash ? parseHash() : (state.route || '/portal');
-        if (!location.hash) {
-          try { history.replaceState(null, '', '#' + raw); } catch (e) { /* ignore */ }
-        }
-        renderRoute(raw, true);
+        navigate(raw);
       }, 1200);
     } else {
-      renderRoute(parseHash() || state.route || '/portal', true);
+      navigate(parseHash() || state.route || '/portal');
     }
   }
 
@@ -1659,7 +1831,7 @@
     load();
     applySettings();
     refreshStart();
-    renderClips();
+    renderRecords();
 
     // 启动页按钮
     const startBtn = $('#btn-start');
@@ -1667,12 +1839,14 @@
     const setBtn = $('#btn-settings');
     const aboutBtn = $('#btn-about');
     if (startBtn) startBtn.addEventListener('click', () => {
-      if (state.ending) { localStorage.removeItem(SAVE_KEY); location.hash = ''; location.reload(); return; }
-      if (state.info.length || state.clips.length) {
-        showWarning(() => startGame());
-      } else {
-        showWarning(() => startGame());
-      }
+      if (state.ending) { clearSaveAndReload(); return; }
+      showWarning(() => {
+        if (hasSave()) {
+          if (!confirm('开始新游戏将覆盖当前调查进度，确定继续吗？')) return;
+          resetProgress();
+        }
+        startGame();
+      });
     });
     if (contBtn) contBtn.addEventListener('click', () => { if (hasSave()) startGame(); });
     if (setBtn) setBtn.addEventListener('click', showSettings);
@@ -1694,8 +1868,8 @@
 
     // 顶栏
     const back = $('#btn-back'), fwd = $('#btn-forward'), refresh = $('#btn-refresh');
-    if (back) back.addEventListener('click', () => history.back());
-    if (fwd) fwd.addEventListener('click', () => history.forward());
+    if (back) back.addEventListener('click', () => tabGo(-1));
+    if (fwd) fwd.addEventListener('click', () => tabGo(1));
     if (refresh) refresh.addEventListener('click', () => {
       if (!state.route) return;
       sfx('click');
@@ -1718,19 +1892,31 @@
     });
     const bm = $('#btn-bookmarks');
     if (bm) bm.addEventListener('click', () => toggleBookmarks());
-    const clipBtn = $('#btn-clip');
-    if (clipBtn) clipBtn.addEventListener('click', openDrawer);
+    const recordBtn = $('#btn-records');
+    if (recordBtn) recordBtn.addEventListener('click', openDrawer);
     const drawerClose = $('#drawer-close');
     if (drawerClose) drawerClose.addEventListener('click', closeDrawer);
-    const clipCurrentBtn = $('#clip-current');
-    if (clipCurrentBtn) clipCurrentBtn.addEventListener('click', clipCurrent);
     const mute = $('#btn-mute');
     if (mute) mute.addEventListener('click', () => { initAudio(); setMuted(!muted); });
 
+    const tabbar = $('#tabbar');
+    if (tabbar) tabbar.addEventListener('click', e => {
+      const close = e.target.closest('[data-close-tab]');
+      if (close) { closeTab(close.dataset.closeTab); return; }
+      const select = e.target.closest('[data-tab-id]');
+      if (select) activateTab(select.dataset.tabId);
+    });
+    const sites = $('#btn-sites');
+    if (sites) sites.addEventListener('click', toggleBookmarks);
     window.addEventListener('hashchange', () => {
       const r = parseHash();
       if (r === currentRendered) return;
-      renderRoute(r, true);
+      navigate(r);
+    });
+    window.addEventListener('beforeunload', () => {
+      if (skipSaveOnUnload) return;
+      rememberScroll();
+      save();
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { closeModal(); closeDrawer(); return; }
@@ -1747,7 +1933,7 @@
     });
     document.addEventListener('click', (e) => {
       const dd = $('#bookmarks-menu');
-      if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && e.target.id !== 'btn-bookmarks') {
+      if (dd && !dd.classList.contains('hidden') && !dd.contains(e.target) && !e.target.closest('#btn-bookmarks,#btn-sites')) {
         dd.classList.add('hidden');
       }
     });

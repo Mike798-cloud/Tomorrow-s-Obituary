@@ -24,6 +24,26 @@ const INFO_LABELS = {
   eight_years: '赵敏寻人至 2026 年'
 };
 
+const INFO_SOURCES = {
+  date_real: ['/bus', '17 路末班车与停运记录'],
+  date_fake: ['/company/projects', '南桥花园一期项目大事记'],
+  thread_real: ['/portal/classifieds', '分类广告 · 失物与寻人'],
+  thread_fake: ['/forum/thread/1', '南桥站到底怎么了？'],
+  employee_id: ['/company/staff', '2005 年 3 月员工工资表'],
+  admin_user: ['/portal/obituaries', '林秋同志讣告'],
+  bus_time: ['/bus', '17 路末班车时刻表'],
+  victim_name: ['/archive/2005-03-11', '2005-03-11 事故调查报告'],
+  page3: ['/archive/2005-03-11', '事故调查报告 · 第 3 页'],
+  red_umbrella: ['/company/gallery/2005', '2005 年工地合影'],
+  zhaomin: ['/blog/guestbook', '夜班编辑室 · 留言本'],
+  pattern: ['/bus/lost-ledger', '失物登记簿'],
+  original: ['/admin', '晚报 CMS · 最后一版'],
+  fake_depression: ['/portal/obituaries', '林秋同志讣告 · 更正'],
+  fake_fire: ['/company/statement', '集团声明'],
+  fake_rectify: ['/company/safety', '3 号楼消防整改回执'],
+  eight_years: ['/archive/zhaoguoxiang', '赵国强寻人记录']
+};
+
 const SITE_MAP = {
   '/portal': { name: '沅川晚报', url: 'www.yuancheng-evening.com', site: 'portal' },
   '/forum': { name: '沅川论坛', url: 'bbs.yuancheng.cn', site: 'forum' },
