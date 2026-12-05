@@ -557,7 +557,7 @@
     state.info.push(id);
     save();
     $$('.info[data-info="' + id + '"]').forEach(n => n.classList.add('known'));
-    toast('记下：' + INFO_LABELS[id]);
+    toast('已收入剪报：' + INFO_LABELS[id]);
     sfx('reveal');
     refreshStatus();
     if (!noRerender && !$('.overlay')) {
@@ -673,7 +673,7 @@
       <p>2026 年，你买下一家旧晚报的域名。网站恢复上线，最后一版停在“待签”。</p>
       <p>这不是一个关于找出凶手的故事，而是一个关于“要不要把最后一版印出来”的故事。</p>
       <h3>操作</h3>
-      <p>点击页面里的链接、人物名、日期、编号。它们可能是隐藏页面的钥匙。地址栏、站内搜索、论坛恢复、CMS 登录，是四个可以试钥匙的地方。</p>
+      <p>浏览页面中的链接、署名、日期与编号。部分栏目需要凭已知信息检索；站内搜索、论坛主题恢复与 CMS 登录均可使用。</p>
       <h3>制作</h3>
       <p>纯静态网页；无后端、无账号、无数据收集。所有机构、人物、地点与事件均为虚构。图片为 AI 生成的概念场景，不含人物正脸。</p>
       <div class="modal-actions"><button class="mbtn" id="about-close">关闭</button></div>
@@ -696,7 +696,7 @@
         <option value="large" ${s.font === 'large' ? 'selected' : ''}>大号</option>
       </select></div>
       <div class="setting-row"><span>清除存档</span><button class="mbtn" id="set-clear">清除</button></div>
-      <p style="margin-top:14px;font-size:10px;color:#8c8579">本作没有云端存档。清除浏览器数据会丢失进度。</p>
+      <p style="margin-top:14px;font-size:var(--fs-xs);color:#8c8579">本作没有云端存档。清除浏览器数据会丢失进度。</p>
       <div class="modal-actions"><button class="mbtn primary" id="set-close">完成</button></div>
     `);
     const vol = $('#set-volume', wrap);
@@ -769,6 +769,60 @@
     renderRoute(r, false);
   }
 
+  function applyCompanyCrumb(root, page) {
+    const body = $('.company-body', root);
+    if (!body) return;
+    const name = String(page.title || '').split(' - ')[0];
+    const crumb = document.createElement('div');
+    crumb.className = 'company-crumb';
+    crumb.innerHTML = '<a href="#/company">南桥建设集团</a> / <span>' + name + '</span>';
+    body.insertBefore(crumb, body.firstChild);
+  }
+
+  function composeSiteHtml(route, page) {
+    const tpl = document.createElement('div');
+    tpl.innerHTML = page.render(state);
+    appendSiteFoot(tpl, route, page.site);
+    appendSiteNav(tpl, page.site);
+    applySiteCrumb(tpl, page, route);
+    if (page.site === 'forum') applyForumReply(tpl);
+    applyPortalExtras(tpl, route);
+    applyBlogExtras(tpl, route);
+    if (page.site === 'company' && route !== '/company') applyCompanyCrumb(tpl, page);
+    applySiteFacts(tpl, page.site, route);
+    ensureH1(tpl, page.title);
+    return tpl;
+  }
+
+  function applySiteFacts(root, siteKey, route) {
+    if (siteKey !== 'company' && siteKey !== 'archive') return;
+    if (route === '/company' || route === '/archive' || route === '/archive/reading-room') return;
+    const siteEl = $('.site', root);
+    if (!siteEl || siteEl.matches('.site-last,.site-404,.site-403')) return;
+    if ($('.site-facts', siteEl)) return;
+    if (siteEl.textContent.replace(/\s+/g, '').length >= 900) return;
+    const host = $('.company-body, .archive-body', siteEl);
+    if (!host) return;
+    const facts = document.createElement('div');
+    facts.className = 'site-facts' + (siteKey === 'company' ? ' site-facts-company' : '');
+    if (siteKey === 'company') {
+      facts.innerHTML = '<div><b>集团简介</b><p>南桥建设集团成立于 1988 年，承担南桥片区旧城改造与安置房建设，累计完成建筑面积 42 万平方米。</p></div>' +
+        '<div><b>联系方式</b><p>地址：南桥路 1 号<br>电话：0823-88110311<br>传真：0823-88110312</p></div>' +
+        '<div><b>集团快讯</b><p>2009-11　南桥花园一期进入交付准备<br>2009-10　获评“优秀城市建设者”<br>2009-06　安全生产月活动结束</p></div>' +
+        '<div><b>在建项目</b><p>南桥花园一期 3 号楼<br>南桥花园二期土方工程<br>南桥站配套道路</p></div>' +
+        '<div><b>荣誉资质</b><p>市优秀城市建设者（2009）<br>市文明单位（2007—2008）<br>安全生产先进单位（2006）</p></div>' +
+        '<div><b>相关资料</b><p>' + navLink('/company/projects', '项目展示') + navLink('/company/news', '集团新闻') + navLink('/company/bid', '招标公告') + '</p></div>';
+    } else {
+      facts.innerHTML = '<div><b>利用规定</b><p>查阅未开放档案须持单位介绍信及本人身份证，复印按页收费，不得拍摄原件。</p></div>' +
+        '<div><b>馆藏统计</b><p>全宗 37 个，案卷 12,480 卷，照片档案 2,310 张，现行文件 860 件。</p></div>' +
+        '<div><b>相关全宗</b><p>' + navLink('/archive/dossier-2005', '2005 年档案汇编') + navLink('/archive/reading-room', '阅览须知') + navLink('/archive', '检索首页') + '</p></div>';
+    }
+    const ps = Array.from(host.querySelectorAll(':scope > p'));
+    const tail = ps.reverse().find(p => p.querySelector('a'));
+    if (tail) host.insertBefore(facts, tail);
+    else host.appendChild(facts);
+  }
+
   function renderRoute(route, fromHash) {
     const r = normalizeRoute(route);
     state.route = r;
@@ -791,10 +845,7 @@
 
     const viewport = $('#viewport');
     if (!viewport) return;
-    viewport.innerHTML = page.render(state);
-    appendSiteFoot(r, page.site);
-    appendSiteNav(page.site);
-    ensureH1(page.title);
+    viewport.innerHTML = composeSiteHtml(r, page).innerHTML;
     $$('img', viewport).forEach(img => {
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -821,38 +872,91 @@
     save();
   }
 
-  function appendSiteFoot(r, siteKey) {
-    const viewport = $('#viewport');
-    if (!viewport) return;
-    const siteEl = $('.site', viewport);
+  const SITE_FOOT_TEXT = {
+    portal: '© 2009 沅川晚报社　·　值班编辑 林秋　·　未经授权不得转载',
+    forum: 'Powered by 沅川论坛 2.0　·　2003—2009　·　今日发帖 47　·　昨日 51',
+    blog: '© 2009 夜班编辑室　·　林秋　·　最佳浏览 1024×768　·　RSS 订阅',
+    bus: '© 2009 南桥公交公司　·　服务热线 8823-1107　·　南桥站调度室',
+    company: '© 2009 南桥建设集团　·　南桥路 1 号　·　电话 0823-88110311',
+    archive: '开放时间 周一至周五 09:00—16:30　·　咨询电话 8823-1107　·　沅川市城建档案馆'
+  };
+
+  const SITE_FOOT_COLS = {
+    portal: [
+      ['本报服务', [['/portal/archive', '旧刊检索'], ['/portal/rss', 'RSS 订阅'], ['/portal/contact', '联系方式'], ['/portal/about', '关于本报']]],
+      ['读者与投稿', [['/portal/letters', '读者来信'], ['/portal/corrections', '更正与说明'], ['/portal/classifieds', '分类广告'], ['/forum', '论坛']]],
+      ['友情链接', [['/forum', '沅川论坛'], ['/bus', '南桥公交'], ['/company', '南桥建设集团'], ['/archive', '市城建档案馆']]]
+    ],
+    forum: [
+      ['版面导航', [['/forum/board/demolition', '拆迁交流'], ['/forum/board/rent', '租房信息'], ['/forum/board/football', '足球版'], ['/forum/recover', '站务公告']]],
+      ['站务信息', [['/forum', '论坛首页'], ['/forum/recover', '主题恢复'], ['/portal', '沅川晚报']]],
+      ['相关站点', [['/bus', '南桥公交'], ['/company', '南桥建设集团'], ['/archive', '市城建档案馆']]]
+    ],
+    blog: [
+      ['博客栏目', [['/blog', '博客首页'], ['/blog/guestbook', '留言本'], ['/blog/post/lastword', '如果明天没有报纸'], ['/blog/post/typesetting', '讣告的留白']]],
+      ['本站信息', [['/portal', '沅川晚报'], ['/forum', '沅川论坛']]],
+      ['友情链接', [['/bus', '南桥公交'], ['/company', '南桥建设集团'], ['/archive', '市城建档案馆']]]
+    ],
+    bus: [
+      ['乘客服务', [['/bus/route', '线路图'], ['/bus/fare', '票价与 IC 卡'], ['/bus/lost', '失物招领'], ['/bus/complaint', '服务监督']]],
+      ['运营信息', [['/bus/dispatch', '调度室'], ['/bus/driver-notice', '驾驶员通知'], ['/bus/notice-2005', '历史公告']]],
+      ['相关站点', [['/portal', '沅川晚报'], ['/company', '南桥建设集团'], ['/archive', '市城建档案馆']]]
+    ],
+    company: [
+      ['集团概况', [['/company', '集团首页'], ['/company/speech', '董事长致辞'], ['/company/safety', '安全生产'], ['/company/statement', '集团声明']]],
+      ['业务板块', [['/company/projects', '项目展示'], ['/company/news', '集团新闻'], ['/company/bid', '招标公告'], ['/company/gallery', '员工风采']]],
+      ['联系与公开', [['/company/delivery', '交付信息'], ['/company/brochure', '项目画册'], ['/portal', '沅川晚报']]]
+    ],
+    archive: [
+      ['查档服务', [['/archive', '检索首页'], ['/archive/reading-room', '阅览须知'], ['/archive/map', '馆藏地图'], ['/archive/dossier-2005', '2005 档案汇编']]],
+      ['馆藏专题', [['/archive/missing', '失踪人口卷宗'], ['/archive/case-closed', '结案卷宗'], ['/archive/evidence-list', '物证清单'], ['/archive/case-timeline', '全案时间线']]],
+      ['相关站点', [['/portal', '沅川晚报'], ['/company', '南桥建设集团'], ['/bus', '南桥公交']]]
+    ]
+  };
+
+  function appendSiteFoot(root, r, siteKey) {
+    const siteEl = $('.site', root);
     if (!siteEl) return;
     if (siteEl.matches('.site-last,.site-404,.site-403')) return;
     if (siteEl.querySelector('.portal-footer,.forum-foot,.site-foot,.admin-box')) return;
-    const siteMeta = Object.values(SITE_MAP).find(s => s.site === siteKey);
-    const name = siteMeta ? siteMeta.name : '沅川市';
     const foot = document.createElement('footer');
     foot.className = 'site-foot';
     const inner = document.createElement('div');
     inner.className = 'foot-inner';
-    inner.textContent = '© 2009 ' + name + '　·　' + fakeUrl(r) + '　·　最佳浏览 1024×768';
+    const cols = SITE_FOOT_COLS[siteKey];
+    if (cols && cols.length) {
+      const colWrap = document.createElement('div');
+      colWrap.className = 'foot-cols';
+      colWrap.innerHTML = cols.map(c => '<div class="foot-col"><b>' + c[0] + '</b>' +
+        c[1].map(x => navLink(x[0], x[1])).join('') + '</div>').join('');
+      inner.appendChild(colWrap);
+    }
+    const line = document.createElement('div');
+    line.className = 'foot-line';
+    line.textContent = SITE_FOOT_TEXT[siteKey] || '© 2009 沅川市';
+    const urlLine = document.createElement('div');
+    urlLine.className = 'foot-url';
+    urlLine.textContent = fakeUrl(r);
+    inner.appendChild(line);
+    inner.appendChild(urlLine);
     foot.appendChild(inner);
     siteEl.appendChild(foot);
   }
 
   function navLink(route, text) {
-    return '<a class="navlink" data-route="' + route + '">' + text + '</a>';
+    return '<a href="#" class="navlink" data-route="' + route + '">' + text + '</a>';
   }
 
-  function appendSiteNav(siteKey) {
-    const viewport = $('#viewport');
+  function appendSiteNav(root, siteKey) {
+    const viewport = root;
     if (!viewport) return;
     if (siteKey === 'portal') {
       const mast = $('.portal-mast', viewport);
       if (!mast || $('.portal-nav', viewport)) return;
       const items = [
         ['/portal', '首页'], ['/portal/news', '本地新闻'], ['/portal/classifieds', '分类广告'],
-        ['/portal/archive', '旧刊'], ['/portal/tv', '电视'], ['/portal/weather', '天气'],
-        ['/forum', '论坛'], ['/bus', '公交']
+        ['/portal/obituaries', '讣告'], ['/portal/archive', '旧刊'], ['/portal/tv', '电视'],
+        ['/portal/weather', '天气'], ['/portal/letters', '读者来信'], ['/forum', '论坛'], ['/bus', '公交']
       ];
       mast.insertAdjacentHTML('afterend', '<nav class="portal-nav" aria-label="站内导航">' +
         items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
@@ -865,11 +969,204 @@
       ];
       head.insertAdjacentHTML('afterend', '<nav class="forum-nav" aria-label="论坛导航">' +
         items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    } else if (siteKey === 'bus') {
+      const head = $('.bus-head', viewport);
+      if (!head || $('.bus-nav', viewport)) return;
+      const items = [
+        ['/bus', '本站首页'], ['/bus/route', '线路图'], ['/bus/fare', '票价与 IC 卡'],
+        ['/bus/lost', '失物招领'], ['/bus/complaint', '服务监督'], ['/bus/dispatch', '调度室'],
+        ['/bus/driver-notice', '驾驶员通知'], ['/portal', '沅川晚报']
+      ];
+      head.insertAdjacentHTML('afterend', '<nav class="bus-nav" aria-label="公交站内导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    } else if (siteKey === 'archive') {
+      const head = $('.archive-head', viewport);
+      if (!head || $('.archive-nav', viewport)) return;
+      const items = [
+        ['/archive', '检索首页'], ['/archive/missing', '失踪人口卷宗'],
+        ['/archive/case-closed', '结案卷宗'], ['/archive/dossier-2005', '2005 档案汇编'],
+        ['/archive/reading-room', '阅览须知'], ['/archive/map', '馆藏地图'], ['/portal', '沅川晚报']
+      ];
+      head.insertAdjacentHTML('afterend', '<nav class="archive-nav" aria-label="档案馆导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    } else if (siteKey === 'company') {
+      const head = $('.company-head', viewport);
+      if (!head || $('.company-nav', viewport)) return;
+      const items = [
+        ['/company', '首页'], ['/company/projects', '项目展示'], ['/company/news', '集团新闻'],
+        ['/company/bid', '招标公告'], ['/company/speech', '董事长致辞'], ['/company/gallery', '员工风采']
+      ];
+      head.insertAdjacentHTML('afterend', '<nav class="company-nav" aria-label="集团站内导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
+    } else if (siteKey === 'blog') {
+      const head = $('.blog-head', viewport);
+      if (!head || $('.blog-nav', viewport)) return;
+      const items = [['/blog', '博客首页'], ['/blog/guestbook', '留言本'], ['/portal', '晚报'], ['/forum', '论坛']];
+      head.insertAdjacentHTML('afterend', '<nav class="blog-nav" aria-label="博客导航">' +
+        items.map(x => navLink(x[0], x[1])).join('') + '</nav>');
     }
   }
 
-  function ensureH1(title) {
-    const viewport = $('#viewport');
+  const SITE_HOME = {
+    portal: '/portal', forum: '/forum', blog: '/blog',
+    bus: '/bus', company: '/company', archive: '/archive'
+  };
+  const SITE_CRUMB_ANCHOR = {
+    portal: '.portal-nav', forum: '.forum-nav', blog: '.blog-head',
+    bus: '.bus-nav', archive: '.archive-nav'
+  };
+
+  function applySiteCrumb(root, page, route) {
+    const viewport = root;
+    if (!viewport) return;
+    const siteEl = $('.site', viewport);
+    if (!siteEl || siteEl.matches('.site-last,.site-404,.site-403')) return;
+    const siteKey = page.site;
+    const home = SITE_HOME[siteKey];
+    if (!home || route === home || siteKey === 'company') return;
+    if ($('.site-crumb', viewport)) return;
+    const anchor = $(SITE_CRUMB_ANCHOR[siteKey], viewport);
+    if (!anchor) return;
+    const meta = Object.values(SITE_MAP).find(s => s.site === siteKey);
+    const name = meta ? meta.name : '首页';
+    const label = String(page.title || '').split(' - ')[0];
+    const crumb = document.createElement('div');
+    crumb.className = 'site-crumb';
+    crumb.innerHTML = '<a href="#" class="navlink" data-route="' + home + '">' + name +
+      '</a><span class="sep">›</span><b>' + label + '</b>';
+    anchor.insertAdjacentElement('afterend', crumb);
+  }
+
+  function applyForumReply(root) {
+    const viewport = root;
+    if (!viewport) return;
+    if (!$('.thread-post', viewport) || $('.forum-reply', viewport)) return;
+    const box = document.createElement('div');
+    box.className = 'forum-reply';
+    box.innerHTML = '<div class="reply-head">快速回复</div>' +
+      '<textarea rows="4" disabled placeholder="游客无法回复，请先登录后发表。"></textarea>' +
+      '<div class="reply-actions"><span>当前身份：游客 · 本版禁止发布未经核实的信息</span>' +
+      '<button type="button" disabled>发表回复</button></div>';
+    const pager = $('.forum-pager', viewport);
+    const host = pager ? pager.parentNode : $('.thread-post', viewport).parentNode;
+    host.appendChild(box);
+  }
+
+  const PORTAL_RELATED = [
+    ['/portal/news/3', '记者手记：三个雾夜'],
+    ['/portal/oldtown', '老街 17 号'],
+    ['/portal/feature/17', '17 号楼的裂缝'],
+    ['/portal/news/2', '南桥花园一期交付'],
+    ['/portal/news/4', '南桥站末班车'],
+    ['/portal/archive', '2005 年旧刊']
+  ];
+
+  function applyPortalExtras(root, route) {
+    if (route === '/portal') return;
+    const viewport = root;
+    if (!viewport || $('.article-extra', viewport)) return;
+    const headline = $('.headline', viewport);
+    if (!headline) return;
+    const container = headline.parentElement;
+    if (!container) return;
+    const ps = container.querySelectorAll(':scope > p');
+    const lastP = ps.length ? ps[ps.length - 1] : null;
+    const used = lastP ? lastP.textContent : '';
+    let links = PORTAL_RELATED.filter(x => x[0] !== route && !used.includes(x[1]));
+    if (!links.length) links = PORTAL_RELATED.filter(x => x[0] !== route);
+    links = links.slice(0, 3);
+    const extra = document.createElement('div');
+    extra.className = 'article-extra';
+    extra.innerHTML = '<div class="article-editor">责任编辑：林秋　版式：夜班　校对：郑维</div>' +
+      '<div class="article-related"><b>相关阅读</b><ul>' +
+      links.map(x => '<li>' + navLink(x[0], x[1]) + '</li>').join('') + '</ul></div>' +
+      '<div class="article-tools"><a href="#" class="navlink js-print">打印本页</a><span>·</span>' +
+      '<a href="#" class="navlink js-top">返回顶部</a></div>';
+    container.insertBefore(extra, lastP);
+  }
+
+  const BLOG_COMMENTS = {
+    '/blog/post/lastword': [
+      ['老周', '2009-11-08 00:04', '清样我拿走了。你别等了。'],
+      ['匿名', '2009-11-08 00:17', '明天还会出吗？'],
+      ['桥头阿强', '2009-11-08 06:20', '南桥站那边昨晚有人等你。']
+    ],
+    '/blog/post/typesetting': [
+      ['老周', '2009-10-28 23:12', '留白对了，字号再小一号。'],
+      ['匿名', '2009-10-29 08:41', '第三段那个名字为什么空着？'],
+      ['林秋', '2009-10-29 09:05', '名字不能错。等我确认。']
+    ],
+    '/blog/post/nightshift': [
+      ['老周', '2009-11-08 00:12', '末班车我坐过。司机不说话，只点头。'],
+      ['匿名', '2009-11-08 08:03', '南桥站不是早拆了吗？'],
+      ['桥头阿强', '2009-11-08 09:40', '17 路还在跑。别问了。']
+    ],
+    '/blog/post/recipe-cabbage': [
+      ['阿琴', '2009-10-19 12:40', '梅干菜要提前泡，不然发苦。'],
+      ['匿名', '2009-10-19 20:11', '照做了，咸了。但下饭。']
+    ],
+    '/blog/post/booklist': [
+      ['小顾', '2009-10-01 21:03', '《城市边缘》那本，图书馆三楼有。'],
+      ['匿名', '2009-10-02 08:17', '书单收了。最后一本找不到。']
+    ],
+    '/blog/post/mother': [
+      ['阿琴', '2009-10-13 19:44', '信留着就好。别烧。'],
+      ['匿名', '2009-10-14 00:02', '我妈也不会用手机。']
+    ],
+    '/blog/post/typo': [
+      ['老周', '2009-11-02 23:50', '错一个字，得赔一期。'],
+      ['小顾', '2009-11-03 09:12', '铅字反过来，确实看不出来。']
+    ],
+    '/blog/post/march': [
+      ['老周', '2009-03-12 00:20', '日子是死的，人是活的。'],
+      ['匿名', '2009-03-12 10:05', '每年这一天，南桥站都特别安静。']
+    ]
+  };
+
+  const BLOG_ORDER = [
+    ['/blog/post/typesetting', '排版心得：讣告的留白'],
+    ['/blog/post/nightshift', '夜班日记：最后一班'],
+    ['/blog/post/film', '影评：雾中风景'],
+    ['/blog/post/redpork', '红烧肉'],
+    ['/blog/post/recipe-cabbage', '梅干菜烧肉'],
+    ['/blog/post/booklist', '旧书单'],
+    ['/blog/post/mother', '母亲的信'],
+    ['/blog/post/typo', '排字间手记：错字'],
+    ['/blog/post/notebook', '采访笔记：南桥站'],
+    ['/blog/post/march', '三月十二'],
+    ['/blog/post/lastword', '如果明天没有报纸']
+  ];
+
+  function applyBlogExtras(root, route) {
+    if (!route.startsWith('/blog/post/')) return;
+    const viewport = root;
+    if (!viewport || $('.blog-comments', viewport)) return;
+    const posts = $$('.blog-post', viewport);
+    if (posts.length !== 1) return;
+    const post = posts[0];
+    let anchor = post;
+    const idx = BLOG_ORDER.findIndex(x => x[0] === route);
+    if (idx >= 0) {
+      const prev = BLOG_ORDER[idx - 1], next = BLOG_ORDER[idx + 1];
+      const nav = document.createElement('div');
+      nav.className = 'post-nav';
+      nav.innerHTML = (prev ? '<span class="pn">上一篇：' + navLink(prev[0], prev[1]) + '</span>' : '<span class="pn">已是第一篇</span>') +
+        (next ? '<span class="pn">下一篇：' + navLink(next[0], next[1]) + '</span>' : '<span class="pn">已是最后一篇</span>');
+      post.insertAdjacentElement('afterend', nav);
+      anchor = nav;
+    }
+    const comments = BLOG_COMMENTS[route];
+    if (!comments) return;
+    const box = document.createElement('div');
+    box.className = 'blog-comments';
+    box.innerHTML = '<h3>评论（' + comments.length + '）</h3>' +
+      comments.map(c => '<div class="comment"><div class="c-head"><b>' + c[0] + '</b><span>' + c[1] + '</span></div><p>' + c[2] + '</p></div>').join('') +
+      '<div class="comment-form"><textarea rows="3" disabled placeholder="评论需经博主审核后显示。"></textarea><button type="button" disabled>提交评论</button></div>';
+    anchor.insertAdjacentElement('afterend', box);
+  }
+
+  function ensureH1(root, title) {
+    const viewport = root;
     if (!viewport) return;
     const siteEl = $('.site', viewport) || viewport;
     if (siteEl.querySelector('h1')) return;
@@ -886,9 +1183,17 @@
     $$('.navlink', viewport).forEach(a => {
       a.addEventListener('click', (e) => {
         e.preventDefault();
-        navigate(a.dataset.route);
+        if (a.dataset.route) navigate(a.dataset.route);
       });
     });
+    $$('.js-print', viewport).forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      try { window.print(); } catch (err) { /* ignore */ }
+    }));
+    $$('.js-top', viewport).forEach(a => a.addEventListener('click', (e) => {
+      e.preventDefault();
+      viewport.scrollTop = 0;
+    }));
 
     $$('.info', viewport).forEach(el => {
       el.addEventListener('click', (e) => {
@@ -953,7 +1258,7 @@
       if ((u === 'zhengwei' || u === '郑维') && p === '0311') {
         if (!has('admin_user') || !has('employee_id')) {
           const err = $('#login-err');
-          if (err) err.textContent = '需要先确认用户名和工号。去晚报讣告栏和工资表看看。';
+          if (err) err.textContent = '用户名或密码错误。';
           sfx('error'); return;
         }
         learn('original', true);
@@ -1066,8 +1371,8 @@
     } else if (action === 'sign') {
       const v = el.dataset.version;
       if (v === 'original' || v === 'witness') {
-        if (!has('original')) { toast('你还没有拿到原稿'); sfx('error'); return; }
-        if (v === 'witness' && !has('zhaomin')) { toast('你还没有找到证人'); sfx('error'); return; }
+        if (!has('original')) { toast('当前版本不可签发。'); sfx('error'); return; }
+        if (v === 'witness' && !has('zhaomin')) { toast('证人信息缺失。'); sfx('error'); return; }
       }
       openSignConfirm(v);
     } else if (action === 'back') {
@@ -1077,46 +1382,36 @@
 
   /* ---------------- 排序交互 ---------------- */
   function openSort() {
-    const base = [
-      { date: '2008-12-19', name: '陈静' },
-      { date: '2006-03-11', name: '周小云' },
-      { date: '2007-08-02', name: '李红' }
+    const rows = [
+      { date: '2008-12-19', name: '陈静', item: '公交卡', place: '17 路末班车' },
+      { date: '2006-03-11', name: '周小云', item: '红色雨伞', place: '南桥站' },
+      { date: '2007-08-02', name: '李红', item: '黑色雨鞋', place: '17 路末班车' }
     ];
-    sortItems = base.slice().sort(() => Math.random() - 0.5);
-    sortOrder = [];
+    let asc = false, solved = false;
     const wrap = openModal(`
       <button class="modal-close" aria-label="关闭">×</button>
-      <div class="modal-kicker">TIMELINE</div>
-      <h2>整理三条失物的时间线</h2>
-      <p>按失踪发生的先后顺序，依次点击三张卡片。</p>
-      <div class="sort-grid" id="sort-grid">
-        ${sortItems.map((it, i) => `<div class="sort-item" data-sort-index="${i}"><span>${it.date} · ${it.name}</span><span class="num">${i + 1}</span></div>`).join('')}
-      </div>
-      <div id="sort-msg" style="font-size:11px;color:#7d7662;min-height:18px"></div>
-      <div class="modal-actions"><button class="mbtn" id="sort-cancel">取消</button></div>
+      <div class="modal-kicker">LOST & FOUND</div>
+      <h2>失物登记簿</h2>
+      <p>按发现日期排列。点击表头切换顺序。</p>
+      <table class="project-table">
+        <thead><tr><th><button id="sort-date" class="btn-old" style="padding:2px 6px">发现日期 ↕</button></th><th>物品</th><th>地点</th><th>登记人</th></tr></thead>
+        <tbody id="sort-body"></tbody>
+      </table>
+      <div id="sort-msg" class="scene-note" style="min-height:18px"></div>
+      <div class="modal-actions"><button class="mbtn" id="sort-cancel">关闭</button></div>
     `);
-    $$('.sort-item', wrap).forEach(el => {
-      el.addEventListener('click', () => {
-        if (el.classList.contains('picked')) return;
-        const idx = Number(el.dataset.sortIndex);
-        el.classList.add('picked');
-        sortOrder.push(sortItems[idx]);
-        const msg = $('#sort-msg', wrap);
-        if (msg) msg.textContent = '已选 ' + sortOrder.length + ' / 3';
-        sfx('click');
-        if (sortOrder.length === 3) {
-          const ok = sortOrder[0].date === '2006-03-11' && sortOrder[1].date === '2007-08-02' && sortOrder[2].date === '2008-12-19';
-          if (ok) {
-            if (msg) msg.textContent = '时间线扣上了。三个失踪夜，对应三个施工夜。';
-            learn('pattern', true);
-            setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 1100);
-          } else {
-            if (msg) msg.textContent = '顺序不对。再试一次。';
-            sfx('error');
-            setTimeout(() => openSort(), 900);
-          }
-        }
-      });
+    const body = $('#sort-body', wrap), msg = $('#sort-msg', wrap), dateBtn = $('#sort-date', wrap);
+    function renderRows() {
+      const list = rows.slice().sort((a, b) => asc ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date));
+      if (body) body.innerHTML = list.map(r => `<tr><td>${r.date}</td><td>${r.item}</td><td>${r.place}</td><td>${r.name}</td></tr>`).join('');
+    }
+    renderRows();
+    if (dateBtn) dateBtn.addEventListener('click', () => {
+      asc = !asc;
+      renderRows();
+      sfx('click');
+      if (msg) msg.textContent = '已按日期排序。';
+      if (!solved && asc) { solved = true; learn('pattern', true); setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 900); }
     });
     const cancel = $('#sort-cancel', wrap);
     if (cancel) cancel.addEventListener('click', closeModal);
@@ -1126,39 +1421,40 @@
   function openCompare() {
     const wrap = openModal(`
       <button class="modal-close" aria-label="关闭">×</button>
-      <div class="modal-kicker">COMPARE</div>
-      <h2>叠合两张照片</h2>
-      <p>拖动滑杆，让工地远景与南桥站方向重合。看看背景里多了什么。</p>
+      <div class="modal-kicker">IMAGE COMPARE</div>
+      <h2>图片对比</h2>
+      <p>拖动滑块查看两张照片的重合位置。</p>
       <div class="compare-wrap">
-        <img src="assets/construction_site.jpg" alt="工地远景">
-        <img src="assets/bus_stop.jpg" alt="南桥站方向" class="top" id="compare-top">
-        <div class="ring" id="compare-ring"></div>
+        <img src="assets/portal_site_2009.jpg" alt="工地远景">
+        <img src="assets/red_umbrella_platform.jpg" alt="南桥站方向" class="top" id="compare-top">
       </div>
       <div class="compare-controls"><span>工地</span><input id="compare-range" type="range" min="0" max="100" value="20"><span>南桥站</span></div>
-      <div id="compare-msg" style="font-size:11px;color:#7d7662;min-height:18px;margin-top:6px">把滑杆推过中间。</div>
+      <div id="compare-msg" class="scene-note" style="min-height:18px;margin-top:6px">拖动滑块查看重合位置。</div>
+      <div style="margin-top:8px"><button class="mbtn" id="compare-detail" style="display:none">查看细节</button></div>
       <div class="modal-actions"><button class="mbtn" id="compare-close">关闭</button></div>
     `);
     const range = $('#compare-range', wrap);
     const top = $('#compare-top', wrap);
-    const ring = $('#compare-ring', wrap);
+    const detail = $('#compare-detail', wrap);
     const msg = $('#compare-msg', wrap);
     if (range && top) {
       range.addEventListener('input', () => {
         const v = Number(range.value);
         top.style.opacity = String(v / 100);
-        if (v > 50) {
-          if (ring) ring.classList.add('show');
-          if (msg) msg.textContent = '红圈里有一把红雨伞。伞柄上刻着 L.Q.。';
-          if (!has('red_umbrella')) {
-            learn('red_umbrella', true);
-            toast('记下：红雨伞（相册照片里的红点）');
-          }
-        } else {
-          if (ring) ring.classList.remove('show');
-          if (msg) msg.textContent = '把滑杆推过中间。';
-        }
+        if (detail) detail.style.display = v > 50 ? '' : 'none';
+        if (msg) msg.textContent = v > 50 ? '两张照片的重合位置已显示。' : '拖动滑块查看重合位置。';
       });
     }
+    if (detail) detail.addEventListener('click', () => {
+      if (!has('red_umbrella')) {
+        learn('red_umbrella', true);
+        toast('已收入剪报：红雨伞');
+        sfx('reveal');
+        setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 1200);
+      } else {
+        toast('已收入剪报：红雨伞');
+      }
+    });
     const close = $('#compare-close', wrap);
     if (close) close.addEventListener('click', () => { closeModal(); renderRoute(state.route, true); });
   }
@@ -1166,16 +1462,16 @@
   /* ---------------- 签版 ---------------- */
   function openSignConfirm(version) {
     const label = {
-      original: '签原稿 · 出版',
-      witness: '签原稿 · 隐去证人姓名',
-      edited: '签删改版',
-      stop: '停刊 · 删除最后一版'
+      original: '签发原稿',
+      witness: '签发原稿 · 证人匿名',
+      edited: '签发删改版',
+      stop: '撤版'
     }[version] || '签版';
     const desc = {
-      original: '真相见报。郑维、马国强会被调查。你的访问记录也会留在网站上。',
-      witness: '真相见报，赵敏的名字被隐去。她可以安全离开。',
-      edited: '网站继续运行。林秋被写成抑郁自杀，三名女性继续“离家出走”。',
-      stop: '删除最后一版。网站下线，最后一版永远不会印出来。'
+      original: '以当前版本签发，明早见报。',
+      witness: '以当前版本签发，证人姓名以化名见报。',
+      edited: '以删改版签发。',
+      stop: '撤下最后一版，不再签发。'
     }[version] || '';
     const wrap = openModal(`
       <button class="modal-close" aria-label="关闭">×</button>
@@ -1209,7 +1505,7 @@
         <p>${version === 'edited' ? '林秋同志，女，32 岁，本报夜班编辑。因长期抑郁，于 2009 年 11 月 7 日在印刷间自杀。本报深表哀悼。' : '2005 年 3 月 11 日，南桥花园一期工地，钢筋工赵国强死在 3 号楼地基里。工地负责人马国强连夜浇筑混凝土，把尸体埋进地基。'}</p>
         <p>${version === 'edited' ? '南桥站三名女性失踪案，经警方调查，均系离家出走，与南桥建设集团无关。' : '2006—2008 年，三名在工地工作的女性——周小云、李红、陈静——先后发现异常，在南桥站失踪。警方以“离家出走”结案。'}</p>
         <div class="pline"></div>
-        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:#8c8579"><span>值班编辑：你</span><span>2009-11-07 23:59</span></div>
+        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:#8c8579"><span>值班编辑：${version === 'edited' ? '郑维' : '林秋'}</span><span>2009-11-07 23:59</span></div>
       </div>`;
     document.body.appendChild(overlay);
     setTimeout(() => {
