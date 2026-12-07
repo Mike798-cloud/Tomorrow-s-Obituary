@@ -6,19 +6,21 @@ const I = (id, text) => `<span class="info" role="button" tabindex="0" data-info
 
 const INFO_LABELS = {
   date_real: '2005-03-11（末班车停运日）',
-  date_fake: '2005-03-18（奠基日）',
-  thread_real: 'NQ-1107（删除帖编号）',
+  date_fake: '2005-03-18（集团标示的奠基日）',
+  thread_real: 'NQ-1107（林秋删除帖编号）',
   thread_fake: 'NQ-1108（论坛回帖编号）',
   employee_id: '0311（赵国强工号）',
   admin_user: '郑维（zhengwei）',
   bus_time: '23:40（末班车）',
-  victim_name: '赵国强（被涂黑的名字）',
+  victim_name: '赵国强（3·11事故死者）',
   page3: '第 3 页（消防验收记录）',
   red_umbrella: '红雨伞（相册照片里的红点）',
   zhaomin: '赵敏（论坛旧 ID）',
   pattern: '三个失踪夜（2006-03-11 / 2007-08-02 / 2008-12-19）',
+  pour_log: '浇筑记录（22:40 停机后重启）',
+  personnel: '人员登记（3 号楼夜班 11 人）',
   original: '最后一版原稿（待签）',
-  fake_depression: '林秋有抑郁症（讣告更正）',
+  fake_depression: '更正称“林秋有抑郁症”',
   fake_fire: '“夜间消防演练”（集团说法）',
   fake_rectify: '消防整改“完成”（2005-03-13）',
   eight_years: '赵敏寻人至 2026 年'
@@ -27,7 +29,7 @@ const INFO_LABELS = {
 const INFO_SOURCES = {
   date_real: ['/bus', '17 路末班车与停运记录'],
   date_fake: ['/company/projects', '南桥花园一期项目大事记'],
-  thread_real: ['/portal/classifieds', '分类广告 · 失物与寻人'],
+  thread_real: ['/forum', '南桥站版面 · 林秋已删除主题'],
   thread_fake: ['/forum/thread/1', '南桥站到底怎么了？'],
   employee_id: ['/company/staff', '2005 年 3 月员工工资表'],
   admin_user: ['/portal/obituaries', '林秋同志讣告'],
@@ -36,7 +38,9 @@ const INFO_SOURCES = {
   page3: ['/archive/2005-03-11', '事故调查报告 · 第 3 页'],
   red_umbrella: ['/company/gallery/2005', '2005 年工地合影'],
   zhaomin: ['/blog/guestbook', '夜班编辑室 · 留言本'],
-  pattern: ['/bus/lost-ledger', '失物登记簿'],
+  pattern: ['/archive/missing', 'B-09 · 三个失踪夜'],
+  pour_log: ['/company/pour-log', '3 号楼浇筑原始记录'],
+  personnel: ['/archive/personnel', '案卷 B-10 · 人员登记'],
   original: ['/admin', '晚报 CMS · 最后一版'],
   fake_depression: ['/portal/obituaries', '林秋同志讣告 · 更正'],
   fake_fire: ['/company/statement', '集团声明'],
@@ -56,6 +60,7 @@ const SITE_MAP = {
 };
 
 const PAGES = {};
+const HIDDEN = {};
 
 /* ================= 晚报 ================= */
 PAGES['/portal'] = {
@@ -75,6 +80,7 @@ PAGES['/portal'] = {
           <li>${L('/portal/news', '17 号商住楼完成“安全隐患排查”')}<span class="date">11-06 · 民生</span></li>
           <li>${L('/portal/news', '南桥站末班车时间调整，市民反映不便')}<span class="date">11-05 · 交通</span></li>
           <li>${L('/bus', '公交公司：17 路末班车仍为 23:40')}<span class="date">11-04 · 服务</span></li>
+          <li>${L('/forum/thread/1', '论坛热帖：南桥站的末班车')}<span class="date">11-07 · 网闻</span></li>
           <li>${L('/portal/news/2', '17 号楼入户测量本周开始')}<span class="date">11-03 · 民生</span></li>
           <li>${L('/portal/oldtown', '南桥旧事：最后一班渡船')}<span class="date">11-02 · 副刊</span></li>
         </ul>
@@ -82,15 +88,12 @@ PAGES['/portal'] = {
         <div class="portal-box">
           ${L('/forum', '沅川论坛')}　${L('/blog', '夜班编辑室')}<br>
           ${L('/bus', '南桥公交')}　${L('/company', '南桥建设集团')}<br>
-          ${L('/archive', '市城建档案馆')}　${L('/search', '回响搜索')}<br>
-          ${L('/portal/archive', '2005 年旧刊')}　${L('/portal/about', '关于本报')}　${L('/portal/letters', '读者来信')}<br>
-          ${L('/portal/corrections', '更正与致歉')}　${L('/portal/contact', '联系我们')}　${L('/portal/news/2', '17 号楼入户测量')}<br>
-          ${L('/portal/notice', '停刊公告')}　${L('/portal/feature/17', '未刊稿：十七号楼的裂缝')}　${L('/portal/oldtown', '南桥旧事')}
+          ${L('/archive', '市城建档案馆')}　${L('/search', '回响搜索')}
         </div>
       </div>
       <div class="portal-col">
         <div class="headline">${L('/portal/news', '南桥片区改造进入扫尾阶段')}</div>
-        <div class="scene-note">本报记者 郑维　实习生 林秋　2009-11-07</div>
+        <div class="scene-note">本报记者 郑维　记者 林秋　2009-11-07</div>
         <div class="portal-photo"><img src="assets/portal_site_2009.jpg" alt="南桥片区工地"></div>
         <div class="portal-lead">
           <p>本报讯　南桥片区改造工程昨日进入扫尾阶段。南桥建设集团表示，南桥花园一期将于年内交付，老街 17 号商住楼已完成“安全隐患排查”，剩余住户将在月底前完成签约。</p>
@@ -98,14 +101,11 @@ PAGES['/portal'] = {
           <p>本报提醒：南桥站末班 17 路为 23:40，夜间出行请注意安全。${I('bus_time', '23:40')} 后站台照明将减半。</p>
         </div>
         <div class="portal-ad"><b>南桥建设集团 · 致敬城市建设者</b><br>南桥花园一期 · 品质筑家 · 热线 8823-1107<br>${L('/company', '进入企业官网 →')}</div>
-        <div class="portal-related"><b>相关新闻</b>　${L('/portal/news/2', '17 号楼入户测量')}　${L('/portal/feature/17', '未刊稿：十七号楼的裂缝')}　${L('/portal/oldtown', '南桥旧事')}</div>
       </div>
       <div class="portal-col">
         <div class="col-head"><span>天气</span><span>WEATHER</span></div>
         <div class="weather"><div class="sun"></div><div><b>18—24℃</b><br><span class="scene-note">明日晴 · 南风 2 级</span></div></div>
         <div class="portal-box" style="margin-top:8px">${L('/portal/weather', '查看详细天气')}<br><span style="color:#6f6557">23:40 后有雾，能见度较低。</span></div>
-        <div class="col-head" style="margin-top:14px"><span>今日排行</span><span>MOST READ</span></div>
-        <div class="portal-box">${L('/portal/news', '1. 南桥片区改造进入扫尾阶段')}<br>${L('/portal/obituaries', '2. 林秋同志讣告')}<br>${L('/forum', '3. 南桥站到底怎么了？')}<br>${L('/portal/classifieds', '4. 分类广告：寻人')}<br>${L('/archive', '5. 市城建档案馆检索')}</div>
         <div class="col-head" style="margin-top:14px"><span>分类广告</span><span>CLASSIFIEDS</span></div>
         <div class="portal-box">
           ${L('/portal/classifieds', '房屋出租 · 二手手机 · 疏通下水道')}<br>
@@ -117,25 +117,8 @@ PAGES['/portal'] = {
         <div class="portal-box">${L('/portal/tv', '23:40 法治在线：南桥失踪案（重播）')}</div>
       </div>
     </div>
-    <div class="portal-sections">
-      <div><div class="col-head"><span>民生</span><span>LIVELIHOOD</span></div><ul class="news-list">
-        <li>${L('/portal/news/2', '17 号楼入户测量本周开始')}</li>
-        <li>${L('/bus', '17 路末班车仍为 23:40')}</li>
-        <li>${L('/portal/news', '老街最后一户签约')}</li>
-      </ul></div>
-      <div><div class="col-head"><span>法治</span><span>LAW</span></div><ul class="news-list">
-        <li>${L('/archive/case-closed', '南桥站失踪案结案卷宗')}</li>
-        <li>${L('/archive/doc/A-17', 'A-17 消防验收记录')}</li>
-        <li>${L('/company/statement', '集团声明：不实信息')}</li>
-      </ul></div>
-      <div><div class="col-head"><span>财经</span><span>BUSINESS</span></div><ul class="news-list">
-        <li>${L('/company', '南桥花园一期年内交付')}</li>
-        <li>${L('/company/projects', '项目大事记')}</li>
-        <li>${L('/portal/archive', '2005 年旧刊')}</li>
-      </ul></div>
-    </div>
     <div class="portal-footer">
-      <div>© 2009 沅川晚报社　值班编辑：林秋（2009.11.07 至今）<br>未经授权，不得转载。　${L('/admin', '本站管理')}　${L('/portal/archive', '旧刊')}　${L('/portal/rss', 'RSS')}　${L('/search', '搜索')}</div>
+      <div>© 2009 沅川晚报社　值班编辑：林秋（2009-11-07 当班）<br>未经授权，不得转载。　${L('/admin', '本站管理')}　${L('/portal/archive', '旧刊')}　${L('/search', '搜索')}</div>
       <div class="badges"><span class="badge88">最佳浏览<br>1024×768</span><span class="badge88">本站已运行<br>3652 天</span><span class="badge88">沅川市<br>优秀网站</span></div>
       <div class="counter">本站访问量：000003</div>
     </div>
@@ -150,7 +133,7 @@ PAGES['/portal/news'] = {
     <div style="max-width:var(--article-max);margin:18px auto 0;background:rgba(255,252,245,.55);border:1px solid #c9bda8;padding:20px 24px">
       <div class="scene-note">头版 · 本地新闻 · 2009-11-07</div>
       <div class="headline" style="margin-top:6px">南桥片区改造进入扫尾阶段</div>
-      <div class="scene-note" style="margin:6px 0 14px">本报记者 郑维　实习生 林秋</div>
+      <div class="scene-note" style="margin:6px 0 14px">本报记者 郑维　记者 林秋</div>
       <div class="portal-photo"><img src="assets/portal_site_2009.jpg" alt="南桥片区工地"></div>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:12px;text-align:justify">本报讯　南桥片区改造工程昨日进入扫尾阶段。南桥建设集团表示，南桥花园一期将于年内交付，老街 17 号商住楼已完成“安全隐患排查”，剩余住户将在月底前完成签约。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">在签约现场，集团董事长马国栋表示：“让城市更美好，是我们这一代建设者的责任。”据悉，南桥花园一期项目曾获“市优质工程”称号。</p>
@@ -166,11 +149,11 @@ PAGES['/portal/classifieds'] = {
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">分类广告<small>CLASSIFIEDS · 2009-11-07</small></div><div class="portal-date">广告热线 8823-1107</div></div>
       <div style="max-width:var(--article-max);margin:16px auto 0;background:rgba(255,252,245,.6);border:1px solid #c9bda8;padding:20px 24px">
-      <div class="scene-photo"><img src="assets/bus_stop_2009.jpg" alt="南桥站候车亭"><div class="cap">南桥站候车亭 · 末班车后</div></div>
+      <div class="scene-photo"><img src="assets/bus_stop_2009.jpg" alt="阴天下的南桥站候车亭"><div class="cap">南桥站候车亭资料照 · 2009 年 10 月（分类广告配图）</div></div>
       <div class="col-head"><span>失物招领 / 寻人</span><span>LOST & FOUND</span></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:10px">
         <div style="border:1px solid #c9bda8;padding:12px;font-size:var(--fs-body);line-height:1.9">
-          <b>红雨伞</b><br>2006 年 3 月 12 日，南桥站末班车，拾到红色雨伞一把。伞柄刻有字母。<br>联系人：夜班编辑　编号 ${I('thread_real', 'NQ-1107')}
+          <b>红雨伞</b><br>2006 年 3 月 12 日，南桥站末班车，拾到红色雨伞一把。伞柄刻有字母。<br>联系人：夜班编辑　失物登记号 LF-2006-0312
         </div>
         <div style="border:1px solid #c9bda8;padding:12px;font-size:var(--fs-body);line-height:1.9">
           <b>雨鞋</b><br>2007 年 8 月 3 日，南桥站候车亭，拾到黑色雨鞋一双。<br>联系人：夜班编辑
@@ -210,18 +193,18 @@ PAGES['/portal/obituaries'] = {
     <div style="max-width:var(--article-max);margin:18px auto 0;background:rgba(255,252,245,.62);border:1px solid #c9bda8;padding:24px 28px">
       <div style="border:1px solid #2b2a26;padding:18px;margin-bottom:16px">
         <div style="text-align:center;font-size:var(--fs-h2);font-weight:900;letter-spacing:.12em">林秋同志讣告</div>
-        <div style="text-align:center;font-family:var(--mono);font-size:var(--fs-xs);color:#6f6557;margin:6px 0 14px">2009-11-08 · 本报讣告栏</div>
+        <div style="text-align:center;font-family:var(--mono);font-size:var(--fs-xs);color:#6f6557;margin:6px 0 14px">2009-11-08 · 本报网站发布</div>
         <p style="font-size:var(--fs-body);line-height:2;text-align:justify">本报夜班编辑林秋同志，于 2009 年 11 月 7 日在本报印刷间因意外去世，享年 32 岁。林秋同志自 2004 年进入本报，长期负责夜班版面，工作认真，待人诚恳。</p>
-        <p style="font-size:var(--fs-body);line-height:2;text-align:justify">家属：${I('admin_user', '郑维')}（单位同事）。丧事从简。</p>
+        <p style="font-size:var(--fs-body);line-height:2;text-align:justify">治丧联系人：${I('admin_user', '郑维')}（报社同事）。丧事从简。</p>
       </div>
-      <div style="border:1px solid #c9bda8;padding:12px 14px;font-size:var(--fs-sm);line-height:1.9;background:#fbefd9">
-        <b>更正</b>：林秋同志生前有${I('fake_depression', '抑郁症')}病史，望外界勿过度猜测。本报对林秋同志的离去深表哀悼。
+        <div style="border:1px solid #c9bda8;padding:12px 14px;font-size:var(--fs-sm);line-height:1.9;background:#fbefd9">
+        <b>网站更正（11 月 9 日）</b>：编辑后台补录称，林秋同志生前有${I('fake_depression', '抑郁症')}病史，望外界勿过度猜测。该说法未附医疗证明或家属署名。
       </div>
       <div style="margin-top:16px;border-top:1px solid #c9bda8;padding-top:10px;font-size:var(--fs-sm);color:#6d685e">
         明日讣告（待签）：郑维，男，71 岁，原《沅川晚报》总编辑。
       </div>
       <p style="margin-top:8px;font-size:var(--fs-sm);color:#6f6557">讣告栏自 1987 年开设，共刊登 4,213 则。最后一则由系统自动生成，没有编辑署名。</p>
-      <p style="margin-top:14px">${L('/portal/obituaries/linqiu', '见报版：林秋同志生平 →')}　${L('/portal', '← 返回头版')}</p>
+      <p style="margin-top:14px">${L('/portal/obituaries/linqiu', '网站发布稿：林秋同志生平 →')}　${L('/portal', '← 返回头版')}</p>
     </div>
   </div>`
 };
@@ -299,7 +282,7 @@ PAGES['/forum'] = {
         ${L('/forum/board/football', '足球版<em>158 / 962</em>')}
         ${L('/forum/recover', '站务公告<em>97 / 674</em>')}
         <div style="margin-top:8px;padding-top:8px;border-top:1px solid #c3d3df">
-          <input id="forum-search" type="text" placeholder="站内搜索" style="width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid #9eb4c6">
+          <input id="forum-search" type="text" placeholder="筛选本页主题，回车" style="width:100%;box-sizing:border-box;padding:3px 6px;border:1px solid #9eb4c6">
         </div>
       </div></div>
       <div class="forum-panel">
@@ -313,7 +296,7 @@ PAGES['/forum'] = {
         <table class="forum-table">
           <tr><th>状态</th><th>主题</th><th>作者</th><th>回复 / 查看</th><th>最后发表</th></tr>
           <tr><td><span class="tag-top">置顶</span></td><td><span class="ttl">${L('/forum/thread/1', '南桥站到底怎么了？')}</span></td><td>老南桥</td><td>23 / 1,204</td><td class="meta">11-07 23:59<br>夜班</td></tr>
-          <tr><td>—</td><td><span class="del">【已删除】南桥站到底怎么了</span></td><td>linqiu</td><td>—</td><td class="meta">11-07 23:59</td></tr>
+          <tr><td>—</td><td><span class="del">【已删除】南桥站到底怎么了 · ${I('thread_real', 'NQ-1107')}</span></td><td>linqiu</td><td>—</td><td class="meta">11-07 23:59</td></tr>
           <tr><td>—</td><td>拆迁办又来了，有人在家吗</td><td>桥头阿强</td><td>41 / 876</td><td class="meta">11-07 22:14<br>小周</td></tr>
           <tr><td>—</td><td>求租南桥附近一室一厅</td><td>小周</td><td>6 / 132</td><td class="meta">11-07 20:02<br>马先生</td></tr>
           <tr><td>—</td><td><span class="ttl">${L('/forum/thread/2', '17 路末班车到底几点')}</span></td><td>夜班工人</td><td>12 / 407</td><td class="meta">11-07 23:59<br>夜班工人</td></tr>
@@ -401,8 +384,7 @@ PAGES['/forum/recover'] = {
         <input id="recover-input" type="text" placeholder="NQ-____" maxlength="12">
         <button class="btn-old" data-action="recover">申请恢复</button>
       </div>
-      <p style="font-size:var(--fs-xs);color:#7d8b97">站务提示：主题仅原发布者或值班编辑可恢复。</p>
-      ${s.info.includes('thread_real') ? '<p style="margin-top:10px;font-size:var(--fs-sm)">你记得分类广告里出现过：' + I('thread_real', 'NQ-1107') + '。</p>' : ''}
+      <p style="font-size:var(--fs-xs);color:#7d8b97">站务提示：仅原发布者或值班编辑可提交恢复申请。</p>
     </div>
   </div>`
 };
@@ -417,10 +399,10 @@ PAGES['/blog'] = {
       <div class="blog-main">
         <div class="scene-photo"><img src="assets/newsroom_desk_2009.jpg" alt="夜班编辑室的书桌"><div class="cap">夜班编辑室 · 23:47</div></div>
         <div class="blog-post"><h2>排版心得：讣告的留白</h2><div class="post-meta">2009-10-28 · 排版 · 阅读 87</div>
-          <p><b>郑</b>重一点，版式就慢下来。讣告不是新闻，不能抢。留白要够，字号要小，照片要放右边。</p>
-          <p><b>维</b>持这种克制很难。主任总说，讣告没人看，随便排。可我觉得，最后一版是给人留着的。</p>
-          <p><b>杀</b>青的标题不要用，太硬。用“同志”，用“去世”，用“享年”。别用“尸体”“死者”。</p>
-          <p><b>我</b>排过很多讣告，只有这一次，不知道该怎么排自己的。</p>
+          <p>讣告的版式要克制，留白要够，字号不能抢。主任总说没人细看，可我觉得，最后一版是给人留着的。</p>
+          <p>夜班只有两个人，一个人排字，一个人核对。名字、日期、落款，每一样都要再看一遍。</p>
+          <p>标题不要用太硬的词。用“同志”，用“去世”，用“享年”。这不是回避，是给家属留一点余地。</p>
+          <p>我排过很多讣告，只有这一次，模板里的名字空着，不知道该怎么填。</p>
           <div class="more">${L('/blog/post/typesetting', '继续阅读 →')}　${L('/blog/post/notebook', '采访笔记 →')}</div>
         </div>
         <div class="blog-post"><h2>红烧肉</h2><div class="post-meta">2009-11-06 · 菜谱 · 阅读 42</div>
@@ -428,7 +410,7 @@ PAGES['/blog'] = {
           <div class="more">${L('/blog/post/redpork', '阅读全文 →')}</div>
         </div>
         <div class="blog-post"><h2>夜班日记：最后一班</h2><div class="post-meta">2009-11-07 23:58 · 夜班 · 阅读 3</div>
-          <p>今天把最后一版排好了。不知道会不会有人看见。${s.info.includes('employee_id') ? L('/blog/post/0311', '（查看未发布草稿）') : '（未发布草稿已锁定）'}</p>
+          <p>今天把最后一版排好了。不知道会不会有人看见。${s.info.includes('thread_real') ? L('/blog/post/0311', '（查看恢复备份中的未发布草稿）') : '（未发布草稿随删除主题一并封存）'}</p>
           <div class="more">${L('/blog/post/nightshift', '阅读全文 →')}　${L('/blog/guestbook', '留言本 →')}</div>
         </div>
         <div class="blog-post"><h2>如果明天没有报纸</h2><div class="post-meta">2009-11-07 23:55 · 夜班 · 阅读 1</div>
@@ -440,7 +422,8 @@ PAGES['/blog'] = {
       <aside class="blog-side">
         <div class="side-block"><h3>日历</h3><div class="calendar">${Array.from({length:30},(_,i)=>`<span class="${i===6?'today':''}">${i+1}</span>`).join('')}</div></div>
         <div class="side-block"><h3>文章归档</h3><div class="blog-archive"><span>2009 年 11 月<b>4</b></span><span>2009 年 10 月<b>6</b></span><span>2009 年 9 月<b>5</b></span><span>2009 年 8 月<b>3</b></span><span>2009 年 7 月<b>2</b></span></div></div>
-        <div class="side-block"><h3>分类</h3>${L('/blog/post/typesetting', '排版心得')}${L('/blog/post/nightshift', '夜班日记')}${L('/blog/post/redpork', '菜谱')}${L('/blog/post/recipe-cabbage', '梅干菜烧肉')}${L('/blog/post/film', '影评')}${L('/blog/post/booklist', '旧书单')}${L('/blog/post/mother', '家书')}${L('/blog/post/typo', '排字手记')}${L('/blog/post/march', '三月十二')}</div>
+        <div class="side-block"><h3>分类</h3><div class="blog-archive"><span>排版心得<b>12</b></span><span>夜班日记<b>9</b></span><span>菜谱<b>7</b></span><span>影评<b>4</b></span><span>旧书单<b>3</b></span><span>家书<b>2</b></span><span>排字手记<b>5</b></span></div></div>
+        <div class="side-block"><h3>旧文</h3>${L('/blog/post/film', '影评：雾中风景')}${L('/blog/post/booklist', '旧书单')}${L('/blog/post/mother', '家书')}${L('/blog/post/typo', '排字手记')}${L('/blog/post/march', '三月十二')}${L('/blog/post/recipe-cabbage', '梅干菜烧肉')}</div>
         <div class="side-block"><h3>最新评论</h3>
           <div class="blog-comment"><b>匿名</b>：版排好了就回家。别一个人去站台。<span class="g-meta">11-08 00:01</span></div>
           <div class="blog-comment"><b>老郑</b>：书里夹的东西，我看过了。<span class="g-meta">11-03 19:05</span></div>
@@ -485,10 +468,10 @@ PAGES['/blog/guestbook'] = {
         <div class="guest-entry">红烧肉看着不错，下次带点来报社。<div class="g-meta">老郑 · 2009-11-06 19:12</div></div>
         <div class="guest-entry">林秋，你上次说的那个工地，我查到了。回我电话。<div class="g-meta">${I('zhaomin', '赵敏')} · 2009-11-05 21:30</div></div>
         <div class="guest-entry">林编辑，检测机构我联系好了，电话发你邮箱。联名信我先留着。<div class="g-meta">桥头阿强 · 2009-11-06 20:12</div></div>
-        <div class="guest-entry">秋儿，信收到了吗。家里的地还在。<div class="g-meta">匿名（代笔） · 2009-10-20 18:40</div></div>
+        <div class="guest-entry">秋儿，信收到了吗？家里的地还在。<div class="g-meta">匿名（代笔） · 2009-10-20 18:40</div></div>
         <div class="guest-entry">你借我的那本《沅川地方志》，不急着还。书里夹的东西，我看过了。<div class="g-meta">老郑 · 2009-11-03 19:05</div></div>
         <div class="guest-entry">版排好了就回家。别一个人去站台。<div class="g-meta">匿名 · 2009-11-08 00:01</div></div>
-        ${s.info.includes('employee_id') ? `<p style="margin-top:12px">${L('/blog/post/0311', '查看未发布草稿：2009-11-07 23:58 →')}</p>` : '<p style="margin-top:12px;font-size:var(--fs-xs);color:#6f6557">未发布草稿已锁定。需要值班编辑工号。</p>'}
+        ${s.info.includes('thread_real') ? `<p style="margin-top:12px">${L('/blog/post/0311', '查看恢复备份中的未发布草稿：2009-11-07 23:58 →')}</p>` : '<p style="margin-top:12px;font-size:var(--fs-xs);color:#6f6557">一篇未发布草稿随 NQ-1107 的缓存一并封存。</p>'}
         ${s.info.includes('zhaomin') ? `<p style="margin-top:6px">${L('/forum/user/zhaomin', '查看赵敏的论坛资料 →')}</p>` : ''}
       </div>
     </div>
@@ -501,24 +484,24 @@ PAGES['/bus'] = {
   render: (s) => `
   <div class="site site-bus">
     <div class="bus-wrap">
-      <div class="bus-head"><div class="bus-logo">南桥公交<small>NANQIAO BUS · 17 路</small></div><div class="scene-note" style="color:#c9dfd2">末班车 23:40 · 南桥站终点</div></div>
+      <div class="bus-head"><div class="bus-logo">南桥公交<small>NANQIAO BUS · 17 路</small></div><div class="scene-note" style="color:#c9dfd2">火车站 → 南桥站 · 23:40 抵达终点</div></div>
       <div class="bus-body">
         <div class="bus-grid">
-          <div class="bus-card"><b>线路查询</b>17 路　南桥站—火车站<br>首班 05:40 · 末班 23:40<br>${L('/bus/route', '查看线路图 →')}</div>
+          <div class="bus-card"><b>线路查询</b>17 路　火车站—南桥站<br>首班 05:40 抵南桥 · 末班 23:40 抵南桥<br>${L('/bus/route', '查看线路图 →')}</div>
           <div class="bus-card"><b>票价与 IC 卡</b>普通票 1.00 元 · 月票 45 元<br>IC 卡 0.90 元<br>${L('/bus/fare', '查看票价 →')}</div>
           <div class="bus-card"><b>失物招领</b>红雨伞 · 雨鞋 · 公交卡<br>认领电话 8823-1107<br>${L('/bus/lost', '查看失物 →')}</div>
           <div class="bus-card"><b>服务监督</b>投诉与建议受理<br>工单编号 0311<br>${L('/bus/complaint', '查看回复 →')}</div>
           <div class="bus-card"><b>运营公告</b>冬季时刻表已执行<br>11-07 末班车照常<br>${L('/bus/notice-2005', '历史公告 →')}</div>
           <div class="bus-card"><b>调度室</b>值班日志 2005—2008<br>雾天运行记录<br>${L('/bus/dispatch', '查看日志 →')}</div>
         </div>
-        <h3 style="margin-top:16px;font-family:var(--serif);font-size:var(--fs-h3);color:#24433f">17 路时刻表（南桥站 → 火车站）</h3>
+        <h3 style="margin-top:16px;font-family:var(--serif);font-size:var(--fs-h3);color:#24433f">17 路时刻表（火车站 → 南桥站）</h3>
         <p>2009 年 10 月 1 日起执行 · 单程 32 分钟 · 票价 1 元</p>
         <table class="bus-table">
-          <tr><th>班次</th><th>南桥站</th><th>老街</th><th>火车站</th><th>备注</th></tr>
-          <tr><td>首班</td><td>05:40</td><td>05:46</td><td>06:12</td><td>—</td></tr>
-          <tr><td>日间班次</td><td>06:00—22:40</td><td>约 6 分钟一班</td><td>—</td><td>高峰 8 分钟一班</td></tr>
-          <tr><td>末班前一班</td><td>23:10</td><td>23:16</td><td>23:42</td><td>—</td></tr>
-          <tr class="last"><td>末班</td><td>${I('bus_time', '23:40')}</td><td>23:46</td><td>00:12</td><td>南桥站终点，通常无人下车</td></tr>
+          <tr><th>班次</th><th>火车站</th><th>老街</th><th>南桥站</th><th>备注</th></tr>
+          <tr><td>首班</td><td>05:08</td><td>05:34</td><td>05:40</td><td>—</td></tr>
+          <tr><td>日间班次</td><td>05:30—22:50</td><td>约 6 分钟一班</td><td>—</td><td>高峰 8 分钟一班</td></tr>
+          <tr><td>末班前一班</td><td>22:38</td><td>23:04</td><td>23:10</td><td>—</td></tr>
+          <tr class="last"><td>末班</td><td>23:08</td><td>23:34</td><td>${I('bus_time', '23:40')}</td><td>抵达南桥站终点</td></tr>
         </table>
         <div class="bus-note">2005 年 3 月 11 日，因大雾，17 路末班车临时停运，次日恢复。当班驾驶员日志：南桥站无人下车。<br>${I('date_real', '2005-03-11')} · 雾 · 能见度不足 20 米</div>
         <h3 style="margin-top:16px;font-family:var(--serif);font-size:var(--fs-h3);color:#24433f">运营公告</h3>
@@ -530,7 +513,7 @@ PAGES['/bus'] = {
         </ul>
         <h3 style="margin-top:16px;font-family:var(--serif);font-size:var(--fs-h3);color:#24433f">乘车须知</h3>
         <ul class="lost-list">
-          <li><span class="item">末班</span> · 17 路末班 23:40，南桥站为终点站，通常无人下车。</li>
+          <li><span class="item">末班</span> · 火车站 23:08 发车，23:40 抵达南桥站终点。</li>
           <li><span class="item">大雾</span> · 能见度不足 20 米时可能临时停运，以调度室通知为准。</li>
           <li><span class="item">候车</span> · 南桥站候车亭照明延至 23:40，末班车后请勿滞留。</li>
         </ul>
@@ -547,10 +530,10 @@ PAGES['/bus/lost'] = {
     <div class="bus-wrap">
       <div class="bus-head"><div class="bus-logo">失物招领<small>LOST & FOUND · 2006—2008</small></div><div class="scene-note" style="color:#c9dfd2">认领电话 8823-1107</div></div>
       <div class="bus-body">
-        <div class="scene-photo"><img src="assets/red_umbrella_platform.jpg" alt="失物招领：南桥站的红雨伞"><div class="cap">南桥站 · 候车亭拾获的红伞</div></div>
+        <div class="scene-photo"><img src="assets/red_umbrella_platform.jpg" alt="雨雾中候车亭旁的红伞"><div class="cap">失物登记资料照 · 红伞外观（刻字见背注，画面中不可辨认）</div></div>
         <table class="bus-table">
           <tr><th>编号</th><th>拾获日期</th><th>物品</th><th>地点</th><th>特征</th><th>状态</th></tr>
-          <tr><td>LF-2006-0312</td><td>2006-03-12</td><td>红雨伞</td><td>南桥站候车亭</td><td>伞柄刻有 L.Q.</td><td>待认领</td></tr>
+          <tr><td>LF-2006-0312</td><td>2006-03-12</td><td>${I('red_umbrella', '红雨伞')}</td><td>南桥站候车亭</td><td>背注：伞柄刻有 L.Q.</td><td>待认领</td></tr>
           <tr><td>LF-2007-0803</td><td>2007-08-03</td><td>黑色雨鞋</td><td>17 路末班车</td><td>37 码</td><td>待认领</td></tr>
           <tr><td>LF-2008-1220</td><td>2008-12-20</td><td>公交卡</td><td>17 路末班车</td><td>卡号 0311</td><td>待认领</td></tr>
         </table>
@@ -644,8 +627,7 @@ PAGES['/company/gallery'] = {
           <div class="gallery-item"><img src="assets/company_project_2009.jpg" alt="南桥花园一期外立面"><div class="cap">2009-09 · 南桥花园一期</div></div>
         </div>
         <p style="margin-top:10px;font-size:var(--fs-sm);color:#5e6e7a">“建设者风采”摄影比赛征稿中，截稿日期 2009-11-30，投稿请交集团办公室。</p>
-        <div style="margin-top:12px"><button class="btn-old" data-action="compare">图片对比</button></div>
-        ${s.info.includes('red_umbrella') ? `<p style="margin-top:10px;font-size:var(--fs-sm)">${L('/company/staff', '查看 2005 年 3 月工资表 →')}</p>` : ''}
+        <div style="margin-top:12px">${L('/company/gallery/2005', '查看 2005 年归档相册与照片背注 →')}</div>
         <p style="margin-top:12px">${L('/company/gallery/2005', '2005 年相册 →')}　${L('/company/projects', '项目大事记')}　${L('/company', '返回首页')}</p>
       </div>
     </div>
@@ -669,11 +651,11 @@ PAGES['/archive'] = {
             <div>市城建档案馆（全宗号 001）</div>
             <div class="lv2">南桥片区改造工程（001-03）</div>
             <div class="lv3">2005 年度 · 施工管理（001-03-2005）</div>
-            <div class="lv4">${L('/archive/doc/A-17', 'A-17 消防验收记录')}</div>
-            <div class="lv4">${L('/archive/dossier-2005', '2005 年 3 月档案汇编')}</div>
+            <div class="lv4">${s.info.includes('page3') ? L('/archive/doc/A-17', 'A-17 消防验收记录') : 'A-17 消防验收记录（需案卷号）'}</div>
+            <div class="lv4">${s.info.includes('date_real') ? L('/archive/dossier-2005', '2005 年 3 月档案汇编') : '2005 年 3 月档案汇编（需准确日期）'}</div>
             <div class="lv3">南桥站系列失踪案（001-03-2006—2008）</div>
             <div class="lv4">${L('/archive/missing', 'B-09 失踪人口卷宗')}</div>
-            <div class="lv4">${L('/archive/case-closed', '结案卷宗')}</div>
+            <div class="lv4">${s.info.includes('victim_name') ? L('/archive/case-closed', '结案卷宗') : '结案卷宗（需死者姓名）'}</div>
           </div>
           <div class="archive-info">
             <b>查档须知</b>
@@ -684,9 +666,9 @@ PAGES['/archive'] = {
         </div>
         <table class="archive-table">
           <tr><th>档号</th><th>题名</th><th>年度</th><th>保管期限</th><th>状态</th></tr>
-          <tr><td>A-17</td><td>南桥花园一期 3 号楼消防验收记录</td><td>2005</td><td>永久</td><td>${L('/archive/doc/A-17', '在线调阅')}</td></tr>
+          <tr><td>A-17</td><td>南桥花园一期 3 号楼消防验收记录</td><td>2005</td><td>永久</td><td>${s.info.includes('page3') ? L('/archive/doc/A-17', '在线调阅') : '需案卷号'}</td></tr>
           <tr><td>B-09</td><td>南桥站系列失踪案卷宗</td><td>2006—2008</td><td>长期</td><td>${L('/archive/missing', '在线调阅')}</td></tr>
-          <tr><td>001-03-2005</td><td>南桥片区改造工程档案汇编</td><td>2005</td><td>永久</td><td>${L('/archive/dossier-2005', '在线调阅')}</td></tr>
+          <tr><td>001-03-2005</td><td>南桥片区改造工程档案汇编</td><td>2005</td><td>永久</td><td>${s.info.includes('date_real') ? L('/archive/dossier-2005', '在线调阅') : '需准确日期'}</td></tr>
           <tr><td>001-03-2009</td><td>南桥花园一期竣工验收材料</td><td>2009</td><td>永久</td><td>整理中</td></tr>
         </table>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:12px">
@@ -694,12 +676,12 @@ PAGES['/archive'] = {
             <b>失踪人口卷宗</b><br><span style="font-size:var(--fs-sm)">南桥站系列 · 2006—2008<br>${L('/archive/missing', '查阅 →')}</span>
           </div>
           <div style="border:1px solid #b3ad93;padding:12px;background:#f7f3e4">
-            <b>南桥花园一期事故卷宗</b><br><span style="font-size:var(--fs-sm)">案卷号 A-17<br>${L('/archive/doc/A-17', '查阅 →')}</span>
+            <b>南桥花园一期事故卷宗</b><br><span style="font-size:var(--fs-sm)">案卷号 A-17<br>${s.info.includes('page3') ? L('/archive/doc/A-17', '查阅 →') : '需先在事故报告中核对第 3 页'}</span>
           </div>
         </div>
         ${s.info.includes('date_real') ? `<p style="margin-top:12px">${L('/archive/2005-03-11', '2005-03-11 事故调查报告（缓存） →')}</p>` : '<p style="margin-top:12px;font-size:var(--fs-xs);color:#7d7662">缓存卷宗调阅：须填写准确日期。</p>'}
         ${s.info.includes('date_fake') ? `<p style="margin-top:6px;font-size:var(--fs-xs);color:#a6492e">另：${L('/archive/2005-03-18', '2005-03-18 无事故记录')}（该卷宗无编号）</p>` : ''}
-        <p style="margin-top:12px">${L('/archive/case-closed', '南桥站系列失踪案结案卷宗')}　${L('/archive/dossier-2005', '2005 年 3 月档案汇编')}　${L('/archive/audio-transcript', '印刷间录音整理')}　${L('/archive/evidence-list', '物证清单')}　${L('/archive/case-timeline', '全案时间线')}　${L('/archive/map', '馆藏地图')}　${L('/archive/reading-room', '阅览须知')}</p>
+        <p style="margin-top:12px">${s.info.includes('page3') ? L('/archive/evidence-list', '物证清单') + '　' : ''}${s.info.includes('pattern') ? L('/archive/case-timeline', '案卷编年索引') + '　' : ''}${L('/archive/map', '馆藏地图')}　${L('/archive/reading-room', '阅览须知')}</p>
       </div>
     </div>
   </div>`
@@ -712,17 +694,17 @@ PAGES['/archive/missing'] = {
     <div class="archive-wrap">
       <div class="archive-head"><div class="archive-logo">失踪人口卷宗<small>2006—2008 · 南桥站</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
       <div class="archive-body"><div class="doc doc-dossier">
-        <div class="stamp">已结案</div>
+        <div class="stamp">合并归档</div>
         <h2>南桥站系列失踪案</h2>
-        <div class="doc-no">案卷号 B-09 · 密级：内部 · 保管期限：长期</div>
+        <div class="doc-no">案卷号 B-09 · 三案分别结案 · 2009 年合并保管</div>
         <table class="archive-table">
           <tr><th>姓名</th><th>性别</th><th>年龄</th><th>职业</th><th>失踪时间</th><th>结论</th></tr>
           <tr><td>周小云</td><td>女</td><td>23</td><td>工地食堂帮工</td><td>2006-03-11 23:40 后</td><td>离家出走</td></tr>
           <tr><td>李红</td><td>女</td><td>31</td><td>工地清洁工</td><td>2007-08-02 23:40 后</td><td>离家出走</td></tr>
           <tr><td>陈静</td><td>女</td><td>27</td><td>货车调度员</td><td>2008-12-19 23:40 后</td><td>离家出走</td></tr>
         </table>
-        <p style="font-size:var(--fs-sm);color:#7d7662;margin-top:8px">备注：三人均无本地家属，均无目击者，均在雾夜失踪。经办人签字已涂黑。</p>
-        <div class="archive-meta">受理单位：南桥派出所　立卷人：空白　归档日期：2009-09-30　卷内页数：18</div>
+        <p style="font-size:var(--fs-sm);color:#7d7662;margin-top:8px">备注：三案分别于失踪当年以“离家出走”结案，2009 年仅为并卷保管，未重启侦查。${I('pattern', '三个失踪夜')}均为雾夜，经办人签字均已涂黑。</p>
+        <div class="archive-meta">受理单位：南桥派出所　原结案日期：2006—2008 各案分别登记　并卷日期：2009-09-30　卷内页数：18</div>
       </div>
       <p style="margin-top:12px">${L('/archive', '← 返回检索')}</p></div>
     </div>
@@ -731,20 +713,20 @@ PAGES['/archive/missing'] = {
 
 /* ================= 补充：旧刊 / 关于 / RSS ================= */
 PAGES['/portal/archive'] = {
-  site: 'portal', title: '旧刊 · 2005-03-11',
+  site: 'portal', title: '旧刊 · 2005-03-12',
   render: (s) => `
   <div class="site site-portal">
-    <div class="portal-mast"><div class="portal-logo">沅川晚报<small>旧刊扫描件 · 2005-03-11</small></div><div class="portal-date">第 1 版（第 2 版缺失）<br>扫描：市城建档案馆</div></div>
+    <div class="portal-mast"><div class="portal-logo">沅川晚报<small>旧刊文字转录 · 2005-03-12</small></div><div class="portal-date">第 1 版（第 2 版残损）<br>转录：市城建档案馆</div></div>
     <div style="max-width:var(--article-max);margin:16px auto 0;background:rgba(255,252,245,.6);border:1px solid #c9bda8;padding:22px 26px">
-      <div class="scene-photo"><img src="assets/newsprint_stack.jpg" alt="捆扎的旧报纸"><div class="cap">旧刊库 · 1987—2009</div></div>
-      <div class="scene-note" style="margin-top:10px">2005 年 3 月 11 日 星期五　农历二月初二</div>
-      <div class="headline" style="margin-top:8px">南桥花园一期今日奠基</div>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:10px;text-align:justify">本报讯　南桥花园一期奠基仪式今日上午举行。南桥建设集团董事长马国栋出席并致辞，称项目“要让南桥人住上真正的好房子”。集团方面表示，一期 3 号楼将于本月内完成地基浇筑。</p>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">另讯　3 号楼因“地基加固”于今日下午停工。工地负责人马国强称，属正常工序调整，不影响工期。本报记者在现场未获准进入。</p>
+      <div class="scene-photo"><img src="assets/newsprint_stack.jpg" alt="旧刊库内捆扎的报纸"><div class="cap">旧刊库资料照 · 非 2005-03-12 原件</div></div>
+      <div class="scene-note" style="margin-top:10px">2005 年 3 月 12 日 星期六　农历二月初三</div>
+      <div class="headline" style="margin-top:8px">南桥花园一期 3 号楼暂停施工</div>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:10px;text-align:justify">本报讯　南桥花园一期 3 号楼昨晚进行地基浇筑，今日下午暂停施工。工地负责人马国强称，停工原因为“地基加固”，属正常工序调整，不影响工期。本报记者在现场未获准进入。</p>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">截至发稿，集团未说明停工期限，也未回复消防验收是否合格。项目其他标段照常施工。</p>
       <div style="margin-top:12px;padding:10px 12px;border:1px solid #9c9281;background:#fbefd9;font-size:var(--fs-sm);line-height:1.9">
         <b>寻人启事</b><br>赵国强，男，34 岁，四川籍钢筋工，2005 年 3 月 11 日后未到工地，工资未结。知其下落者请联系家属赵敏。电话：8823-1107。
       </div>
-      <p style="margin-top:12px;font-size:var(--fs-xs);color:#6f6557">（扫描备注：本版纸张右下角有烧灼痕迹。第 2 版及以下缺失。）</p>
+      <p style="margin-top:12px;font-size:var(--fs-xs);color:#6f6557">（转录说明：原件纸张右下角有烧灼痕迹，第 2 版仅余寻人启事残片；上述外观未见于本页资料照。）</p>
       <p style="margin-top:12px">${L('/portal', '← 返回头版')}　${L('/portal/classifieds', '分类广告')}　${L('/archive', '市城建档案馆')}　${L('/search', '回响搜索')}</p>
     </div>
   </div>`
@@ -806,16 +788,16 @@ PAGES['/search'] = {
   site: 'portal', title: '回响搜索',
   render: (s) => `
   <div class="site site-portal">
-    <div class="portal-mast"><div class="portal-logo">回响搜索<small>ECHO SEARCH · 只索引公开页面</small></div><div class="portal-date">站点快照：2009-11-07</div></div>
+    <div class="portal-mast"><div class="portal-logo">回响搜索<small>ECHO SEARCH · 晚报公开资料索引</small></div><div class="portal-date">站点快照：2009-11-09</div></div>
     <div style="max-width:var(--article-max);margin:18px auto 0;background:rgba(255,252,245,.62);border:1px solid #c9bda8;padding:22px 26px">
-      <p style="font-size:var(--fs-body);line-height:1.9">输入人名、日期、编号或关键词。这里只搜得到报纸上登过的东西。</p>
+      <p style="font-size:var(--fs-body);line-height:1.9">输入人名、日期或关键词。这里检索晚报已刊内容、分类广告、网站公告与留存头版稿。</p>
       <div style="display:flex;gap:8px;margin:12px 0">
         <input id="search-input" type="text" placeholder="例：赵国强 / A-17 / 23:40" style="flex:1;padding:7px;border:1px solid #9c9281;background:#fffdf6;font-family:var(--mono);font-size:var(--fs-sm)">
         <button class="btn-old" data-action="search">搜索</button>
       </div>
-      <div class="search-scope">检索范围：2003—2009 年《沅川晚报》已刊内容、分类广告与公告。</div>
-      <div class="search-hot"><b>热门检索</b><span>南桥站</span><span>赵国强</span><span>A-17</span><span>23:40</span><span>17 号楼</span></div>
-      <div id="search-results" style="font-size:var(--fs-sm);line-height:1.9;color:#4a443a">请输入关键词检索站内新闻与公告。</div>
+      <div class="search-scope">不索引未刊来信、私人博客、论坛、其他机构档案、删除帖或 CMS。</div>
+      <div class="search-hot"><b>热门检索</b><span>南桥站</span><span>赵国强</span><span>23:40</span><span>17 号楼</span><span>林秋</span></div>
+      <div id="search-results" style="font-size:var(--fs-sm);line-height:1.9;color:#4a443a">请输入关键词检索晚报公开资料。</div>
       <p style="margin-top:14px">${L('/portal', '← 返回头版')}　${L('/portal/archive', '旧刊')}</p>
     </div>
   </div>`
@@ -897,11 +879,11 @@ PAGES['/blog/post/typesetting'] = {
     <div class="blog-wrap">
       <div class="blog-head"><div class="blog-title">排版心得：讣告的留白<small>2009-10-28 · 排版 · 阅读 87</small></div><div class="blog-nav">${L('/blog', '返回首页')}　${L('/blog/guestbook', '留言本')}</div></div>
       <div class="blog-main"><div class="blog-post" style="min-height:460px">
-        <div class="scene-photo" style="margin-bottom:12px"><img src="assets/press_detail.jpg" alt="印刷机"><div class="cap">印刷间 · 最后一次校样</div></div>
-        <p><b>郑</b>重一点，版式就慢下来。讣告不是新闻，不能抢。留白要够，字号要小，照片要放右边。主任说这样浪费版面，我说，人一辈子就占这么一小块。</p>
-        <p><b>维</b>持这种克制很难。夜班只有两个人，一个人排字，一个人看门。看门的人今晚没来，门口多了一把伞。</p>
-        <p><b>杀</b>青的标题不要用，太硬。用“同志”，用“去世”，用“享年”。别用“尸体”“死者”。这些字，我最近在别的稿子里见得太多。</p>
-        <p><b>我</b>排过很多讣告，只有这一次，不知道该怎么排自己的。模板还在，名字空着。郑主任说，空着就空着，明天会有人填。</p>
+        <div class="scene-photo" style="margin-bottom:12px"><img src="assets/press_detail.jpg" alt="印刷设备局部"><div class="cap">印刷设备资料照 · 非当夜校样画面</div></div>
+        <p>讣告的版式要克制，留白要够，字号要小，照片放在不挡名字的位置。主任说这样浪费版面，我说，人一辈子就占这么一小块，不能连这一小块也挤没了。</p>
+        <p>夜班只有两个人，一个人排字，一个人核对。名字、日期、落款，每一样都要再看一遍。今天看门的人没来，门口多了一把伞。</p>
+        <p>标题不要用太硬的词。用“同志”，用“去世”，用“享年”。这不是回避，是给家属留一点余地。真正需要写清的事实，则在正文里核到底。</p>
+        <p>我排过很多讣告，只有这一次，模板里的名字空着。郑主任说，空着就空着，明天会有人填。</p>
         <p style="font-size:var(--fs-sm);color:#6f6557;margin-top:16px">（草稿箱自动保存于 2009-11-07 23:58。未发布。）</p>
         <div class="more">${L('/blog', '← 返回首页')}　${L('/blog/post/film', '下一篇：影评')}</div>
       </div></div>
@@ -923,7 +905,7 @@ PAGES['/blog/post/nightshift'] = {
         <p>我把原稿另存了一份。如果他真的不让我签，至少让纸记住。</p>
         <p>抽屉里有一张 2005 年的样报，寻人启事那一角被我折过。赵国强三个字还在，只是被黑笔涂了。我用指甲刮了一下，墨没掉。</p>
         <p>排版软件的光标在闪，一下，一下，跟心跳一个频率。我把“失踪”两个字选黑，改成“离家”，又改回来。改了三遍，最后还是“离家”。主任说，报纸要活。可有些人，报纸一写，就真的死了。</p>
-        <div class="scene-photo" style="margin:12px 0"><img src="assets/forum_crt.jpg" alt="夜班编辑室的旧电脑"><div class="cap">夜班编辑室 · 排版软件还开着（林秋摄）</div></div>
+        <div class="scene-photo" style="margin:12px 0"><img src="assets/forum_crt.jpg" alt="夜色中的编辑室旧电脑"><div class="cap">编辑室旧电脑资料照 · 屏幕内容不作证据</div></div>
         <p>印刷间在三楼，窗户对着南桥站。我排完最后一个字，抬头看见站台上有一把红伞，伞下没有人。从报社到站台，一共三百一十一步，我每天走这条路，今天第一次数。</p>
         <p>窗外的雾又起来了。印刷机停了，楼里很安静，安静得能听见自己的血在流。我把红伞从抽屉里拿出来，放在桌上。伞柄的 L.Q. 两个字，被我摸得发亮。明天这版见报，我也许就不在了。可伞会留下。</p>
         <p style="color:#6f6557;font-size:var(--fs-sm)">（未发布草稿。需要值班编辑工号才能查看全文。）</p>
@@ -1003,21 +985,21 @@ PAGES['/bus/route'] = {
   render: (s) => `
   <div class="site site-bus">
     <div class="bus-wrap">
-      <div class="bus-head"><div class="bus-logo">17 路线路图<small>南桥站—火车站</small></div><div class="scene-note" style="color:#c9dfd2">票价 1 元 · 月票有效</div></div>
+      <div class="bus-head"><div class="bus-logo">17 路线路图<small>火车站 → 南桥站（终点）</small></div><div class="scene-note" style="color:#c9dfd2">票价 1 元 · 月票有效</div></div>
       <div class="bus-body">
         <div style="display:flex;flex-wrap:wrap;gap:6px;margin:10px 0">
-          ${['南桥站','老街','桥头','工人新村','纺织厂','市政府','火车站'].map((x,i)=>`<span style="padding:5px 9px;border:1px solid #7e9a8d;background:${i===0?'#f6e3c4':'rgba(255,255,255,.7)'};font-size:var(--fs-sm)">${x}</span>${i<6?'<span style="color:#5f7d6d">—</span>':''}`).join('')}
+          ${['火车站','市政府','纺织厂','工人新村','桥头','老街','南桥站'].map((x,i)=>`<span style="padding:5px 9px;border:1px solid #7e9a8d;background:${i===6?'#f6e3c4':'rgba(255,255,255,.7)'};font-size:var(--fs-sm)">${x}</span>${i<6?'<span style="color:#5f7d6d">—</span>':''}`).join('')}
         </div>
-        <p>首班 05:40，末班 23:40。南桥站为终点站。夜间 22:00 后，南桥站至桥头段只下不上。</p>
+        <p>火车站首班 05:08、末班 23:08 发车，分别于 05:40、${I('bus_time', '23:40')} 抵达南桥站终点。夜间 22:00 后，南桥站只下不上。</p>
         <table class="bus-table">
-          <tr><th>序号</th><th>站名</th><th>首班</th><th>末班</th><th>换乘</th></tr>
-          <tr class="last"><td>1</td><td>南桥站</td><td>05:40</td><td>23:40</td><td>17 路终点</td></tr>
-          <tr><td>2</td><td>老街</td><td>05:46</td><td>23:46</td><td>—</td></tr>
-          <tr><td>3</td><td>桥头</td><td>05:52</td><td>23:52</td><td>—</td></tr>
-          <tr><td>4</td><td>工人新村</td><td>05:57</td><td>23:57</td><td>—</td></tr>
-          <tr><td>5</td><td>纺织厂</td><td>06:02</td><td>00:02</td><td>厂区通勤</td></tr>
-          <tr><td>6</td><td>市政府</td><td>06:07</td><td>00:07</td><td>3 路 / 8 路</td></tr>
-          <tr><td>7</td><td>火车站</td><td>06:12</td><td>00:12</td><td>长途客运站</td></tr>
+          <tr><th>序号</th><th>站名</th><th>首班到站</th><th>末班到站</th><th>换乘</th></tr>
+          <tr><td>1</td><td>火车站</td><td>05:08</td><td>23:08</td><td>长途客运站</td></tr>
+          <tr><td>2</td><td>市政府</td><td>05:13</td><td>23:13</td><td>3 路 / 8 路</td></tr>
+          <tr><td>3</td><td>纺织厂</td><td>05:18</td><td>23:18</td><td>厂区通勤</td></tr>
+          <tr><td>4</td><td>工人新村</td><td>05:23</td><td>23:23</td><td>—</td></tr>
+          <tr><td>5</td><td>桥头</td><td>05:28</td><td>23:28</td><td>—</td></tr>
+          <tr><td>6</td><td>老街</td><td>05:34</td><td>23:34</td><td>—</td></tr>
+          <tr class="last"><td>7</td><td>南桥站</td><td>05:40</td><td>23:40</td><td>17 路终点</td></tr>
         </table>
         <div class="bus-note">沿线共 7 站，单程 32 分钟。首末班时间以站牌为准，线路调整提前 3 日公告。</div>
         <p style="margin-top:12px">${L('/bus', '← 返回时刻表')}　${L('/bus/lost', '失物招领')}　${L('/portal/archive', '2005 年旧刊')}</p>
@@ -1032,12 +1014,11 @@ PAGES['/company/news'] = {
   render: (s) => `
   <div class="site site-company">
     <div class="company-shell">
-      <div class="company-head"><div class="company-logo">集团新闻<small>NEWS · 2005—2010</small></div><div class="company-nav">${L('/company', '首页')}　${L('/company/projects', '项目展示')}　${L('/company/bid', '招标公告')}　${L('/company/speech', '董事长致辞')}</div></div>
+      <div class="company-head"><div class="company-logo">集团新闻<small>NEWS · 2005—2009</small></div><div class="company-nav">${L('/company', '首页')}　${L('/company/projects', '项目展示')}　${L('/company/bid', '招标公告')}　${L('/company/speech', '董事长致辞')}</div></div>
       <div class="company-body">
-        <p>· 2010-06　集团向市档案馆移交 2005—2009 年项目资料，共 14 箱。</p>
-        <p>· 2010-03　集团启动“南桥记忆”旧照片征集，收到 37 张，入选 3 张。</p>
-        <p>· 2009-11　集团获评“优秀城市建设者”，南桥花园一期进入交付准备。</p>
-        <p>· 2009-10　南桥花园一期进入扫尾阶段，集团获评“优秀城市建设者”。</p>
+        <p>· 2009-11　南桥花园一期进入交付准备，集团获评“优秀城市建设者”。</p>
+        <p>· 2009-10　南桥花园一期进入扫尾阶段，3 号楼完成最后一次夜间浇筑。</p>
+        <p>· 2009-09　集团向市档案馆移交 2005—2008 年项目资料，共 14 箱。</p>
         <p>· 2008-12　集团开展冬季安全生产检查，所有项目“零事故”。</p>
         <p>· 2007-08　南桥花园一期 3 号楼完成第 14 次夜间连续浇筑，确保工期。</p>
         <p>· 2006-03　集团召开表彰大会，马国强同志获“夜间施工先进个人”。</p>
@@ -1086,9 +1067,9 @@ PAGES['/company/speech'] = {
       <div class="company-head"><div class="company-logo">董事长致辞<small>CHAIRMAN · 马国栋</small></div><div class="company-nav">${L('/company', '首页')}　${L('/company/news', '集团新闻')}　${L('/company/projects', '项目展示')}</div></div>
       <div class="company-body">
         <div class="slogan" style="font-family:var(--sans);font-size:var(--fs-xs);letter-spacing:.22em;color:#b28a45;margin-bottom:8px">让城市更美好</div>
-        <p>南桥是一片有记忆的土地。我们拆掉旧房子，不是为了抹掉记忆，而是为了让记忆住得更安全。</p>
-        <p>二十年来，集团完成了 42 万平方米的建设，安置了 1,860 户居民。每一个数字背后，都是一个家庭。</p>
-        <p>我们也经历过困难。有些夜晚很长，有些决定很难。但我相信，只要方向是对的，路远一点没关系。</p>
+        <p>南桥这地方，我熟。三十年前我在这儿挑过砖。拆旧房不是把记忆拆掉，是把人挪到安全的地方。</p>
+        <p>十一年，42 万平方米，1,860 户。数字不大，一户一户算，都是人命关天。有人说我们急。急，是因为楼等不起。</p>
+        <p>网上那些话，我不跟着吵。集团做事，看结果。南桥人把房子交给我们，我们得把事办稳。</p>
         <p style="font-size:var(--fs-sm);color:#5e6e7a">（致辞末尾原有一句“感谢郑维总编辑多年来的支持”，2009 年 11 月修订时删除。）</p>
         <p style="margin-top:12px">${L('/company', '← 返回首页')}　${L('/company/bid', '招标公告')}　${L('/portal/obituaries', '晚报讣告')}</p>
       </div>
@@ -1097,8 +1078,9 @@ PAGES['/company/speech'] = {
 };
 
 /* ================= 补充：档案馆 ================= */
-PAGES['/archive/case-closed'] = {
+HIDDEN['/archive/case-closed'] = {
   site: 'archive', title: '结案卷宗 - 市城建档案馆',
+  requires: ['victim_name'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -1109,13 +1091,13 @@ PAGES['/archive/case-closed'] = {
         <div class="doc-no">案卷号 B-09 · 归档 2008-12-31</div>
         <p>周小云、李红、陈静三人，分别于 2006-03-11、2007-08-02、2008-12-19 夜间失踪。三人均为外来务工人员，无本地家属，无目击者。</p>
         <p>经查，三人失踪前均与南桥建设集团存在劳资纠纷。集团方面称已妥善处理。因证据不足，本案以“离家出走”结案。</p>
-        <p>经办人：郑维（晚报方面）　协办：南桥派出所</p>
+        <p>卷宗调阅人：郑维（晚报方面）　协办：南桥派出所</p>
         <p>附：三人失踪前的考勤记录均显示“正常出勤”，失踪当日无请假、无早退。三人宿舍物品均未带走，其中周小云的保温桶、李红的雨鞋、陈静的公交卡，后来分别出现在南桥站和 17 路末班车上。</p>
-        <p>又附：2005 年 3 月 11 日赵国强失踪案，因“证据不足”未立案，与本案并案后仍以“离家出走”处理。家属赵敏多次申诉，均未获书面答复。</p>
+        <p>又附（2009 年并卷时加入）：2005 年赵国强失踪案的申诉材料随本卷保管，仅作交叉索引，不改变 2008 年各案的结案结论，也不代表已重新并案侦查。家属赵敏多次申诉，均未获书面答复。</p>
         <p>补充说明：结案报告共 12 页，归档时抽出 2 页，剩余 10 页。抽出页的目录仍保留：“第 3 页 消防验收”“第 4 页 证人证言”。目录上的字，和正文不是同一台打字机打的。</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662">页边铅笔字：“第 3 页不在卷里。问晚报。”</p>
+        <p style="font-size:var(--fs-sm);color:#7d7662">页边铅笔字：“第 3 页？”</p>
       </div>
-      <p style="margin-top:12px">${L('/archive/case-closed', '失踪人口卷宗')}　${L('/archive/case-detail', '询问笔录（节选）')}　${L('/archive/map', '馆藏地图')}　${L('/archive', '返回检索')}</p></div>
+      <p style="margin-top:12px">${L('/archive/missing', '失踪人口卷宗')}　${L('/archive/case-detail', '询问笔录（节选）')}　${L('/archive/map', '馆藏地图')}　${L('/archive', '返回检索')}</p></div>
     </div>
   </div>`
 };
@@ -1130,7 +1112,7 @@ PAGES['/archive/map'] = {
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
           <div style="border:1px solid #b3ad93;background:#f7f3e4;padding:12px;font-size:var(--fs-sm);line-height:1.9"><b>A 区 · 城市建设</b><br>A-17　南桥花园一期事故卷（缺第 3 页）<br>A-18　南桥片区改造规划<br>A-19　17 号商住楼验收</div>
           <div style="border:1px solid #b3ad93;background:#f7f3e4;padding:12px;font-size:var(--fs-sm);line-height:1.9"><b>B 区 · 公安协查</b><br>B-09　南桥站系列失踪案（已结案）<br>B-10　${L('/archive/personnel', '2005 年 3 月工地人员登记')}<br>B-11　${L('/archive/zhaoguoxiang', '赵国强寻人记录')}</div>
-          <div style="border:1px solid #b3ad93;background:#f7f3e4;padding:12px;font-size:var(--fs-sm);line-height:1.9"><b>C 区 · 报刊</b><br>C-01　沅川晚报 1987—2009<br>C-02　2005-03-11 旧刊（第 2 版缺失）</div>
+          <div style="border:1px solid #b3ad93;background:#f7f3e4;padding:12px;font-size:var(--fs-sm);line-height:1.9"><b>C 区 · 报刊</b><br>C-01　沅川晚报 1987—2009<br>C-02　2005-03-12 旧刊（第 2 版残损）</div>
           <div style="border:1px solid #b3ad93;background:#f7f3e4;padding:12px;font-size:var(--fs-sm);line-height:1.9"><b>D 区 · 未编目</b><br>一箱没有编号的工资表。<br>管理员说，是集团送来的。</div>
         </div>
         <p style="margin-top:12px;font-size:var(--fs-sm);color:#7d7662">查档须知：调阅卷宗须提供卷宗号及事由；涉及个人隐私的卷宗，须说明与当事人的关系。</p>
@@ -1151,16 +1133,8 @@ PAGES['/portal/letters'] = {
         <b>南桥的老住户</b>　2009-11-02<br>
         编辑同志：我们 17 号楼的裂缝又大了。居委会说是正常沉降，可我一到晚上就听见墙里有水声。你们能不能来看看？不要只登领导剪彩的照片。
       </div>
-      <div style="border-bottom:1px dotted #c8bda9;padding-bottom:10px;margin-bottom:10px">
-        <b>一名夜班工人</b>　2009-10-29<br>
-        17 路末班车到南桥站从来不停。司机说没人下车。可我明明看见站台上有人，穿米色风衣，撑一把红伞。第二天地上只剩伞。
-      </div>
-      <div style="border-bottom:1px dotted #c8bda9;padding-bottom:10px;margin-bottom:10px">
-        <b>赵</b>　2009-11-05<br>
-        我想问 2005 年 3 月工资表上为什么少了一个人。他叫赵国强，是我哥。你们报社有人回过我的电话，后来就再也打不通了。联系人写的是“郑”。
-      </div>
-      <p style="font-size:var(--fs-xs);color:#6f6557">（以上来信均未刊发。编辑批注：第三封转总编室。批注人：林秋。）</p>
-      <p style="margin-top:12px">${L('/portal/letters/zhaomin', '赵敏来信全文 →')}　${L('/portal/letters/worker', '夜班工人的匿名信 →')}　${L('/portal/letters/teacher', '代笔老师的来信 →')}　${L('/portal', '← 返回头版')}</p>
+      <p style="font-size:var(--fs-xs);color:#6f6557">（另有两封来信涉及个人信息与未核实线索，未在网站公开。编辑部备份需在留言本确认来信人后查阅。）</p>
+      <p style="margin-top:12px">${L('/portal/letters/zhaomin', '赵敏来信（编辑部备份）')}　${L('/portal/letters/worker', '夜班工人的匿名信（编辑部备份）')}　${L('/portal/letters/teacher', '代笔老师的来信（编辑部备份）')}　${L('/portal', '← 返回头版')}</p>
     </div>
   </div>`
 };
@@ -1169,12 +1143,12 @@ PAGES['/portal/corrections'] = {
   site: 'portal', title: '更正与致歉',
   render: (s) => `
   <div class="site site-portal">
-    <div class="portal-mast"><div class="portal-logo">更正与致歉<small>CORRECTIONS</small></div><div class="portal-date">本报 2009-11-08</div></div>
+    <div class="portal-mast"><div class="portal-logo">更正与致歉<small>CORRECTIONS · 网站备份</small></div><div class="portal-date">最后更新 2009-11-09</div></div>
     <div style="max-width:var(--article-max);margin:18px auto 0;background:rgba(255,252,245,.62);border:1px solid #c9bda8;padding:24px 28px;font-size:var(--fs-body);line-height:2">
-      <p><b>更正一</b>　本报 11 月 7 日头版《南桥片区改造进入扫尾阶段》中，“17 号商住楼完成安全隐患排查”应为“17 号商住楼完成入户测量”。特此更正。</p>
-      <p><b>更正二</b>　本报 11 月 8 日讣告《林秋同志生平》中，“因意外去世”应改为“因长期抑郁自杀”。本报对逝者家属造成的困扰深表歉意。</p>
-      <p><b>更正三</b>　2005 年 3 月 11 日《南桥花园一期今日奠基》一文中，3 号楼“停工一日”应为“正常施工”。因年代久远，原稿已无法核对。</p>
-      <p style="font-size:var(--fs-sm);color:#6f6557">（更正二、更正三由总编辑郑维签发。更正一未签发。）</p>
+      <p><b>更正一</b>　11 月 7 日头版清样《南桥片区改造进入扫尾阶段》中，“17 号商住楼完成安全隐患排查”应为“17 号商住楼完成入户测量”。该清样未签印，更正仅存于网站后台。</p>
+      <p><b>更正二</b>　11 月 8 日本报网站讣告《林秋同志生平》中，“因意外去世”被改为“因长期抑郁自杀”。该说法未附医疗证明或家属署名。</p>
+      <p><b>更正三</b>　2005 年 3 月 12 日《南桥花园一期 3 号楼暂停施工》一文中，“暂停施工”被改为“正常施工”。原稿已无法核对，本条仅为后台修改记录。</p>
+      <p style="font-size:var(--fs-sm);color:#6f6557">（更正二、更正三的后台发布人为郑维；更正一未发布。）</p>
       <p style="margin-top:12px">${L('/portal', '← 返回头版')}　${L('/portal/obituaries', '讣告栏')}　${L('/portal/letters', '读者来信')}</p>
     </div>
   </div>`
@@ -1435,7 +1409,7 @@ PAGES['/forum/thread/3'] = {
         我家 2 单元也是。声音从地下传上来，像水管，又不像。你们说，会不会跟南桥花园那个地基有关？
       </div></div>
       <div class="thread-post"><div class="post-head"><span>2 楼：匿名</span><span>2009-11-03 23:59</span></div><div class="post-body">
-        别乱说。17 号楼跟南桥花园隔着一条街。地基是地基，楼是楼。再说了，2005 年那会儿，3 号楼不是停过工吗。
+        别乱说。17 号楼跟南桥花园隔着一条街。地基是地基，楼是楼。再说了，2005 年那会儿，3 号楼不是停过工吗？
       </div></div>
       <div class="thread-post"><div class="post-head"><span>3 楼：老南桥</span><span>2009-11-04 00:12</span></div><div class="post-body">
         我小时候听老人讲，南桥下面原来是河。后来填了，上面才盖的楼。要是真填得不实，地下水是会走的。
@@ -1459,8 +1433,9 @@ PAGES['/forum/thread/3'] = {
   </div>`
 };
 
-PAGES['/archive/case-detail'] = {
+HIDDEN['/archive/case-detail'] = {
   site: 'archive', title: '询问笔录（节选） - 市城建档案馆',
+  requires: ['victim_name'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -1497,9 +1472,9 @@ PAGES['/blog/post/lastword'] = {
         <p>今天下午，我在印刷间看到最后一版的清样。上面有我的名字，写在“值班编辑”那一栏。郑老师说，小林，这一版你不用签。我说，那谁签。他说，明天的人。</p>
         <p>现在离 23:59 还有四分钟。我把原稿另存了一份，放在草稿箱。如果有人看到这篇，说明我已经不在了。请你替我看一眼，那一版，最后签的是谁的名字。</p>
         <p style="color:#6f6557;font-size:var(--fs-sm)">（草稿未发布。系统自动保存于 23:59。）</p>
-        <div class="more">${L('/blog', '← 返回首页')}　${L('/blog/post/0311', '未发布草稿')}</div>
+        <div class="more">${L('/blog', '← 返回首页')}　${s.info.includes('thread_real') ? L('/blog/post/0311', '未发布草稿') : '<span style="color:#8c8272">未发布草稿随 NQ-1107 缓存封存</span>'}</div>
       </div></div>
-      <aside class="blog-side"><div class="side-block"><h3>相关</h3>${L('/portal/obituaries', '讣告栏')}${L('/last-edition', '最后一版')}</div></aside>
+      <aside class="blog-side"><div class="side-block"><h3>相关</h3>${L('/portal/obituaries', '讣告栏')}${s.info.includes('original') ? L('/last-edition', '最后一版') : ''}</div></aside>
     </div>
   </div>`
 };
@@ -1525,14 +1500,22 @@ PAGES['/404'] = {
 
 PAGES['/403'] = {
   site: '403', title: '无权查看此页',
-  render: (s) => `
+  render: (s) => {
+    const r = s.route || '';
+    let reason = '这份材料尚未对你开放。你还没有掌握能证明自己有权查看它的信息。';
+    if (r === '/last-edition') reason = '待签清样尚未解锁。完成发稿核验并用编辑部账号登录后，才会开放。';
+    else if (r.startsWith('/portal/letters') || r.startsWith('/portal/meeting') || r.startsWith('/portal/feature')) reason = '这是编辑部内部备份，不对外公开。你需要在网站其他页面找到与它对应的人名、编号或日期，才有资格调阅。';
+    else if (r.startsWith('/archive/')) reason = '这份卷宗设有调阅条件。先确认事故日期、死者身份或案卷编号，再来检索。';
+    else if (r.startsWith('/company/')) reason = '这是集团内部资料。先在企业公开页面找到对应的项目、人员或记录线索。';
+    return `
   <div class="site site-403">
     <div class="scene-note">HTTP 403 · FORBIDDEN</div>
     <h1>您无权查看此页</h1>
-    <p>该页面需要更高的访问权限。您的访问已被记录。</p>
+    <p>${reason}</p>
     <p class="stamp-note">访问者：值班编辑　时间：23:59　IP：本地缓存</p>
-    <p style="margin-top:14px">${L('/portal', '返回沅川晚报首页')}</p>
-  </div>`
+    <p style="margin-top:14px">${L('/portal', '返回沅川晚报首页')}　${L('/search', '打开站内检索')}</p>
+  </div>`;
+  }
 };
 
 /* ================= 扩展阅读 ================= */
@@ -1560,8 +1543,9 @@ PAGES['/portal/notice'] = {
   </div>`
 };
 
-PAGES['/portal/feature/17'] = {
+HIDDEN['/portal/feature/17'] = {
   site: 'portal', title: '未刊稿：十七号楼的裂缝',
+  requires: ['thread_real'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">未刊稿<small>FEATURE · 2009-11-06</small></div><div class="portal-date">林秋<br>共 1 页</div></div>
@@ -1573,7 +1557,7 @@ PAGES['/portal/feature/17'] = {
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">住户老陈领我上到三楼。他指着墙角一道裂缝说，这是今年春天开始有的，先是头发丝那么细，入秋以后能塞进一枚硬币。裂缝从踢脚线往上走，走到一半，拐了个弯，像在躲什么。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">“一到夜里十二点，墙里有水声。”老陈说，“不是水管。水管是哗哗的，这个是……像有人拖着脚走。”</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我问他，物业怎么说。他说，物业说是旧楼沉降，正常；集团说是隔壁工地打桩，也正常。两个“正常”之间，裂缝又宽了一点。</p>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我下楼的时候，看见楼道口贴着一张新的通知：《南桥花园一期交付在即，感谢老街居民二十年来的支持》。落款是南桥建设集团，日期是 2009 年 11 月 5 日。</p>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我下楼的时候，看见楼道口贴着一张新的通知：《南桥花园一期交付在即，感谢老街居民多年来的支持》。落款是南桥建设集团，日期是 2009 年 11 月 5 日。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">通知下面，有人用铅笔写了一行小字：“地基下面还有人。”</p>
       <p style="font-size:var(--fs-sm);color:#6f6557;margin-top:14px">（编辑批注：暂缓刊发。郑总说，等集团那边沟通。批注人：林秋。）</p>
       <p style="margin-top:12px">${L('/portal/feature/17/2', '未刊稿（下） →')}　${L('/portal/news/2', '相关报道：入户测量')}　${L('/forum/thread/3', '论坛：墙里有水声')}　${L('/portal', '← 返回头版')}</p>
@@ -1765,8 +1749,9 @@ PAGES['/company/safety'] = {
   </div>`
 };
 
-PAGES['/archive/personnel'] = {
+HIDDEN['/archive/personnel'] = {
   site: 'archive', title: '2005 年 3 月工地人员登记 - 市城建档案馆',
+  requires: ['date_real'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -1777,13 +1762,13 @@ PAGES['/archive/personnel'] = {
         <div class="doc-no">2005 年 3 月 · 南桥派出所协查</div>
         <table class="project-table" style="margin-top:8px">
           <tr><th>姓名</th><th>工号</th><th>工种</th><th>备注</th></tr>
-          <tr><td>赵国强</td><td>0311</td><td>钢筋工</td><td>3 月 11 日后未登记</td></tr>
+          <tr><td>赵国强</td><td>${I('employee_id', '0311')}</td><td>钢筋工</td><td>3 月 11 日后未登记</td></tr>
           <tr><td>马国强</td><td>0021</td><td>负责人</td><td>夜班带班</td></tr>
           <tr><td>周小云</td><td>0188</td><td>食堂</td><td>2006 年 3 月失踪</td></tr>
           <tr><td>李红</td><td>0176</td><td>清洁</td><td>2007 年 8 月失踪</td></tr>
           <tr><td>陈静</td><td>0212</td><td>调度</td><td>2008 年 12 月失踪</td></tr>
         </table>
-        <p style="margin-top:10px">3 月 11 日夜班应到 11 人，实到 10 人。缺勤一栏写着：“赵国强，未请假。”登记人：马国强。</p>
+        <p style="margin-top:10px">3 月 11 日${I('personnel', '夜班应到 11 人，实到 10 人')}。缺勤一栏写着：“赵国强，未请假。”登记人：马国强。</p>
         <p style="font-size:var(--fs-sm);color:#7d7662">页边铅笔字：“实到十人，浇筑却多了一个人的工。多的是谁？”</p>
       </div>
       <p style="margin-top:12px">${L('/archive', '← 返回检索')}　${L('/archive/missing', '失踪人口卷宗')}　${L('/company/staff', '工资表')}　${L('/archive/zhaoguoxiang', '赵国强寻人记录 →')}</p></div>
@@ -1791,8 +1776,9 @@ PAGES['/archive/personnel'] = {
   </div>`
 };
 
-PAGES['/archive/zhaoguoxiang'] = {
+HIDDEN['/archive/zhaoguoxiang'] = {
   site: 'archive', title: '赵国强寻人记录 - 市城建档案馆',
+  requires: ['victim_name'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -1814,8 +1800,9 @@ PAGES['/archive/zhaoguoxiang'] = {
   </div>`
 };
 
-PAGES['/portal/meeting'] = {
+HIDDEN['/portal/meeting'] = {
   site: 'portal', title: '编前会记录 - 沅川晚报',
+  requires: ['page3'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">编前会记录<small>INTERNAL · 2009-11-07</small></div><div class="portal-date">内部资料<br>记录：林秋</div></div>
@@ -1827,9 +1814,9 @@ PAGES['/portal/meeting'] = {
       <p><b>林秋：</b>原件在，只是第 3 页被人撕了。撕页的人，签字栏里有你的名字。</p>
       <p><b>郑维：</b>（停了一会儿）小林，你今年三十二。你妈还在乡下等你回去。报纸要活，人才活得下去。</p>
       <p><b>马先生：</b>集团那边的意思，南桥花园的广告明年还投。林编辑要是累了，可以休息一段时间。</p>
-      <p><b>林秋：</b>最后一版呢。总得有人签。</p>
+      <p><b>林秋：</b>最后一版呢？总得有人签。</p>
       <p><b>郑维：</b>最后一版你排。排完放在印刷间，不要签。明天会有人处理。</p>
-      <p><b>林秋：</b>“处理”是什么意思。</p>
+      <p><b>林秋：</b>“处理”是什么意思？</p>
       <p><b>郑维：</b>就是字面的意思。散会。</p>
       <p style="margin-top:12px;color:#6f6557">（记录到此为止。下一页被撕掉，只剩下装订孔。）</p>
       <p style="margin-top:10px;font-size:var(--fs-sm);color:#6f6557">页边有一行后加的铅笔字：“林秋没有离开会议室。监控在 22:40 断了十七分钟。”</p>
@@ -1838,8 +1825,9 @@ PAGES['/portal/meeting'] = {
   </div>`
 };
 
-PAGES['/portal/letters/zhaomin'] = {
+HIDDEN['/portal/letters/zhaomin'] = {
   site: 'portal', title: '读者来信：赵敏（全文）',
+  requires: ['zhaomin'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">读者来信<small>LETTER · 2009-11-05</small></div><div class="portal-date">寄件人：赵敏<br>收件人：林秋</div></div>
@@ -1851,13 +1839,13 @@ PAGES['/portal/letters/zhaomin'] = {
       <p>第二天他没回来，我去工地，门卫说没有这个人；我去派出所，民警说工地讲他擅自离岗。我问，擅自离岗的人，工资表上为什么还记着 3 月 11 日上工，民警说，这个要问工地。</p>
       <p>我又去工地。马国强出来见我，说给我两万块，让我签字，写“自行离岗，与工地无关”。我没有签。我说，我只要见我哥。他说，见不到了。</p>
       <p>我在工地食堂做过半年饭。出事以后，厨师长找我谈话，说集团的意思，让我别再来了，工资结到当天。我问为什么，他说，你哥的事影响不好。我走出食堂，洗菜的大姐塞给我两个冷馒头，让我路上吃。那是 2005 年春天，我最后一次在工地吃饭。</p>
-      <p>后来我就被食堂辞了，再后来，我每年 3 月 12 日都去南桥站等。我想，他要是回来，肯定坐末班车。我等了二十一年，站台上的伞换了很多把，没有一把是他的。</p>
+      <p>后来我就被食堂辞了，再后来，我每年 3 月 12 日都去南桥站等。我想，他要是回来，肯定坐末班车。我等了四年，站台上的伞换了很多把，没有一把是他的。</p>
       <p>去年冬天，我在站台捡到一张公交卡，卡号 0311。我认得这个号，是我哥的工号。卡是热的，像刚有人用过。我交给调度室，他们说无人认领，让我放回去。</p>
       <p>这些年我见过很多在站台等的人：穿米色风衣的，拎保温桶的，把鞋落在雨棚下的。她们都等末班车，都没等到。调度室的人换了一茬又一茬，只有那把红伞还在，伞骨换过三次，颜色一年比一年淡。我有时候想，要是我哥真回来了，看见站台上这么多人在等，他会不会也不敢下车。</p>
       <p>今年三月十二日，我又去了。站台多了一个年轻女人，也撑着红伞，站在我常站的地方。她冲我点头，像认识我。我问她等谁，她笑了一下，说，等一个说好回来的人。那把伞的伞柄上，也刻着 L.Q.。我忽然明白，在这个站台上等的，从来不只我一个。</p>
       <p>林编辑，我不要钱。我只要报纸上写一次他的名字。不是“无名氏”，不是“擅自离岗”，是赵国强，男，三十四岁，钢筋工。</p>
       <p>如果这件事太难，你就当没收到这封信。你还年轻，别把自己搭进去。</p>
-      <p>林编辑，我写这些，不是要你替我报仇，也不是要谁偿命。我只是想，在我老得走不动、眼睛也花了之前，让这座城市还有一个人，记得我哥叫什么，记得他那天晚上穿的是那件洗得发白的灰外套，记得他说过浇完地基就回家。记得的人多了，他就不算真的没了。人这一辈子，最怕的不是死，是没有人记得他活过。</p>
+      <p>写完这一句，我就能回去了。我哥答应给我买伞，到现在也没买。我不敢再等下雨。</p>
       <p style="text-align:right">赵敏　2009 年 11 月 5 日</p>
       <p style="font-size:var(--fs-sm);color:#6f6557">（信封背面有一行字：“你上次撑的红伞，伞柄刻着 L.Q.。那两个字，我哥也会刻。”）</p>
       <p style="margin-top:12px">${L('/portal/letters', '← 返回读者来信')}　${L('/archive/zhaoguoxiang', '赵国强寻人记录')}　${L('/forum/thread/4', '论坛：有人认识赵敏吗')}</p>
@@ -1865,8 +1853,9 @@ PAGES['/portal/letters/zhaomin'] = {
   </div>`
 };
 
-PAGES['/blog/post/notebook'] = {
+HIDDEN['/blog/post/notebook'] = {
   site: 'blog', title: '采访笔记：南桥站 - 夜班编辑室',
+  requires: ['page3'],
   render: (s) => `
   <div class="site site-blog">
     <div class="blog-wrap">
@@ -1911,23 +1900,20 @@ PAGES['/company/brochure'] = {
 };
 
 PAGES['/archive/report-full'] = {
-  site: 'archive', title: '事故调查报告（全文） - 市城建档案馆',
+  site: 'archive', title: '事故调查报告（公开摘录） - 市城建档案馆',
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
-      <div class="archive-head"><div class="archive-logo">事故调查报告<small>案卷 A-17 · 全文</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
+      <div class="archive-head"><div class="archive-logo">事故调查报告<small>案卷 A-17 · 公开摘录</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
       <div class="archive-body"><div class="doc doc-report">
-        <div class="stamp">已归档</div>
-        <h2>南桥花园一期“3·11”人员坠落事故调查报告</h2>
-        <div class="doc-no">2005 年 3 月 11 日 · 南桥花园一期 3 号楼 · 共 6 页（缺第 3 页）</div>
-        <p><b>一、事故经过</b><br>2005 年 3 月 11 日 22 时 40 分，3 号楼地基施工现场，钢筋工赵国强在负一层绑扎钢筋时，因东侧消防通道堆料、照明不足，踩空坠落至地基坑底。现场负责人马国强未组织救援，未拨打 120，先令泵车继续浇筑。</p>
-        <p><b>二、现场勘验</b><br>基坑深 4.2 米，坑底有大量未凝固混凝土。东侧通道宽 0.9 米，堆放水泥袋 37 袋、钢筋 12 捆，与 3 月 10 日消防验收“不合格”记录一致。现场照明仅有两只 60 瓦灯泡，其中一只损坏。</p>
-        <p><b>三、证人证言</b><br>夜班工人王某称，听见坑底有人喊“拉我一把”，马国强让其开大泵车声音。另一名工人称，凌晨见到马国强指挥往坑内补浇混凝土，持续约两小时。证人要求匿名，笔录另存。</p>
-        <p><b>四、责任认定</b><br>马国强，工地负责人，负直接责任，涉嫌重大责任事故罪。南桥建设集团安全管理缺失，负管理责任。晚报方面郑维参与“协调”，具体角色待查。</p>
-        <p><b>五、处理建议</b><br>建议移送公安机关立案侦查；建议集团停业整顿；建议对死者家属依法赔偿。落款日期：2005 年 3 月 12 日。</p>
-        <p style="color:#a6492e"><b>第 3 页（消防验收记录）缺失。</b>归还记录：无。借阅记录：2009-10-26，林秋（晚报），复印一份。</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662">末页批注：“报告写了两份。一份归档，一份送报社。送报社的那份，第 3 页是后来补的。”</p>
-        <p style="margin-top:12px">${L('/archive/2005-03-11', '← 返回报告摘要')}　${L('/archive/doc/A-17', '第 3 页')}　${L('/archive/personnel', '人员登记 B-10')}　${L('/archive', '返回检索')}</p>
+        <div class="stamp">公开摘录</div>
+        <h2>南桥花园一期“3·11”案卷目录</h2>
+        <div class="doc-no">2005 年 3 月 · 南桥花园一期 3 号楼 · 原卷共 6 页</div>
+        <p><b>开放范围</b><br>本页仅公开案卷目录、缺页登记与借阅记录。事故经过、证人身份和责任认定不属于本页公开内容，不得以目录代替事实认定。</p>
+        <p><b>卷内目录</b><br>第 1 页　封面与收档单<br>第 2 页　现场记录<br>第 3 页　消防验收记录<br>第 4 页　证人证言<br>第 5 页　处理建议<br>第 6 页　落款与附件</p>
+        <p style="color:#a6492e"><b>第 3 页缺失。</b>归还记录：无。借阅记录：2009-10-26，林秋（晚报），复印一份。</p>
+        <p style="font-size:var(--fs-sm);color:#7d7662">收档备注：“报告写了两份。一份归档，一份送报社。”两份文本是否一致，须核对具体页码与原件。</p>
+        <p style="margin-top:12px">${L('/archive/2005-03-11', '调阅事故日期缓存 →')}　${L('/archive/personnel', '人员登记 B-10')}　${L('/archive', '返回检索')}</p>
       </div></div>
     </div>
   </div>`
@@ -1947,7 +1933,7 @@ PAGES['/bus/driver-interview'] = {
         <p><b>问：</b>你相信她们是离家出走吗？<br><b>答：</b>我开车的，只信刹车和路。但我知道，一个人要离开，不会把鞋留在站台，不会把保温桶落在车上。那桶红烧肉，还是温的。</p>
         <p><b>问：</b>调度室日志上“无人下车”那几行，是你写的？<br><b>答：</b>是我写的，可我写的时候手在抖。调度员在旁边看着，说照规定写。规定是 2005 年以后才有的，以前没有。以前雾天也停车，也有人下车。我开了二十三年，只有这三年，站台明明有人，我却得写无人。</p>
         <p><b>问：</b>还有什么想说的？<br><b>答：</b>你们报社那个小林，上个月来坐过我的车。她问我，站台上的人有没有影子。我说没有。她笑了一下，说，那我也没有。</p>
-        <p><b>问：</b>你现在还开末班车吗？<br><b>答：</b>还开。我在驾驶座边上放了一把旧伞，黑的，伞骨断了一根。要是哪天站台真有人下车，我想，总得有个人给她撑一下。我等了二十一年，没等到。可我还在开。</p>
+        <p><b>问：</b>你现在还开末班车吗？<br><b>答：</b>还开。我在驾驶座边上放了一把旧伞，黑的，伞骨断了一根。要是哪天站台真有人下车，我想，总得有个人给她撑一下。我等了这些年，没等到。可我还在开。</p>
         <p><b>问：</b>站台上那个女人，你看清过她的脸吗？<br><b>答：</b>看清过一次。2007 年那个雾夜，她站得离车门很近，脸贴着玻璃。我看见她在哭，可没有声音，嘴唇在动，像在喊一个人的名字。我想开门，调度室的灯亮了，我就没敢。等灯灭了，站台已经空了，地上只剩一把伞。</p>
         <p style="font-size:var(--fs-sm);color:#5a4036">（访谈录音缺失。整理人：林秋。整理时间：2009-10-31 23:58。）</p>
         <p style="margin-top:12px">${L('/bus', '← 返回时刻表')}　${L('/bus/dispatch', '调度室日志')}　${L('/bus/driver-notice', '驾驶员通知')}　${L('/portal/news/3', '三个雾夜')}</p>
@@ -1992,10 +1978,10 @@ PAGES['/archive/ledger-b09'] = {
           <tr><td>2006-03-12 07:20</td><td>工地食堂</td><td>周小云未上班，宿舍物品未动</td><td>登记，通知家属</td></tr>
           <tr><td>2007-08-03 06:40</td><td>工地清洁组</td><td>李红未打卡，雨鞋不见</td><td>登记，建议自行寻找</td></tr>
           <tr><td>2008-12-20 08:10</td><td>公交调度室</td><td>拾到公交卡，卡号 0311</td><td>失物登记</td></tr>
-          <tr><td>2008-12-20 21:30</td><td>赵敏</td><td>三名女工失踪，要求并案</td><td>已并案，等批示</td></tr>
+          <tr><td>2008-12-20 21:30</td><td>赵敏</td><td>三名女工失踪，要求并案复核</td><td>登记申诉，待书面答复</td></tr>
           <tr><td>2009-11-07 23:59</td><td>林秋（晚报）</td><td>称在印刷间，有人敲门</td><td>未出警</td></tr>
         </table>
-        <p style="margin-top:10px;color:#a6492e">最后一条记录后面，补了一行小字：“报警人电话无人接听。次日见报，系自杀。”</p>
+        <p style="margin-top:10px;color:#a6492e">最后一条记录后面，补了一行小字：“报警人电话无人接听。次日网站讣告称系自杀。”</p>
         <p style="font-size:var(--fs-sm);color:#7d7662">登记簿 2006 年至 2008 年的三起失踪，处置栏均只有四个字：离家出走。</p>
         <p style="margin-top:12px">${L('/archive', '← 返回检索')}　${L('/archive/missing', '失踪人口卷宗')}　${L('/archive/case-closed', '结案报告')}　${L('/portal/obituaries', '讣告栏')}</p>
       </div></div>
@@ -2003,8 +1989,9 @@ PAGES['/archive/ledger-b09'] = {
   </div>`
 };
 
-PAGES['/company/pour-log'] = {
+HIDDEN['/company/pour-log'] = {
   site: 'company', title: '3 号楼浇筑记录（原始） - 南桥建设集团',
+  requires: ['victim_name', 'date_real'],
   render: (s) => `
   <div class="site site-company">
     <div class="company-shell">
@@ -2020,7 +2007,7 @@ PAGES['/company/pour-log'] = {
           <tr><td>01:30</td><td>补浇</td><td>C-034</td><td>东南角加厚 40 公分</td></tr>
           <tr><td>03:20</td><td>收面</td><td>—</td><td>无异常（后补）</td></tr>
         </table>
-        <p style="margin-top:10px;font-size:var(--fs-sm);line-height:1.9;color:#284a5e">记录人：马国强。旁注：“22:40 停机原因：设备故障。”四个字“坑底有喊声”被划掉，划痕很深，纸背能摸到凹痕。</p>
+        <p style="margin-top:10px;font-size:var(--fs-sm);line-height:1.9;color:#284a5e">记录人：马国强。${I('pour_log', '22:40 停机，23:10 重启')}。旁注：“22:40 停机原因：设备故障。”四个字“坑底有喊声”被划掉，划痕很深，纸背能摸到凹痕。</p>
         <p style="font-size:var(--fs-sm);color:#5e6e7a">备注：本页为 2009 年 10 月集团办公室“整理档案”时转录，原件未提供。</p>
         <p style="margin-top:12px">${L('/company', '← 返回首页')}　${L('/company/safety', '消防整改回执')}　${L('/archive/report-full', '事故报告全文')}　${L('/archive/personnel', '人员登记 B-10')}</p>
       </div>
@@ -2064,7 +2051,7 @@ PAGES['/portal/news/4'] = {
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">印刷间的老周坐在台阶上抽烟。他说，昨晚机器预热过，纸也上了，后来停了。“停的时候，版还在机器上。上面有林编辑的名字。”</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">九点半，郑维从侧门出来，被记者拦住。他说，林秋同志长期抑郁，报社对此深表痛心；最后一版因“技术原因”不再印刷；南桥花园的报道“没有停，只是暂缓”。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">十点，一个穿灰外套的女人来到门口。她没有说话，把一封信塞进门缝，转身走了。信封上写着“林秋编辑收”。门卫说，她每年都来，今年来得最早。</p>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">十一点，卷帘门彻底拉下。门口的阅报栏里，还贴着 11 月 7 日的头版。风把报纸吹起来一角，露出下面 2005 年 3 月 11 日的旧刊。</p>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">十一点，卷帘门彻底拉下。门口的阅报栏里，还贴着 11 月 6 日的头版。风把报纸吹起来一角，露出下面 2005 年 3 月 12 日的旧刊。</p>
       <p style="font-size:var(--fs-sm);color:#6f6557;margin-top:14px">（本文未刊发。电脑里只剩标题和前三段，后两段是手写补的。）</p>
       <p style="margin-top:12px">${L('/portal', '← 返回头版')}　${L('/portal/notice', '停刊公告')}　${L('/portal/letters/zhaomin', '赵敏来信')}　${L('/portal/obituaries', '讣告栏')}</p>
     </div>
@@ -2125,26 +2112,27 @@ PAGES['/portal/obituaries/linqiu'] = {
   site: 'portal', title: '林秋同志生平 - 沅川晚报',
   render: (s) => `
   <div class="site site-portal">
-    <div class="portal-mast"><div class="portal-logo">讣告<small>2009-11-08 · 见报版</small></div><div class="portal-date">本报讣告栏<br>第 8 版</div></div>
+    <div class="portal-mast"><div class="portal-logo">讣告<small>2009-11-08 · 网站发布稿</small></div><div class="portal-date">网站资料库<br>停刊后更新</div></div>
     <div style="max-width:var(--article-max);margin:18px auto 0;background:rgba(255,252,245,.62);border:1px solid #c9bda8;padding:24px 28px">
       <div style="border:1px solid #2b2a26;padding:18px">
         <div style="text-align:center;font-size:var(--fs-h2);font-weight:900;letter-spacing:.12em">林秋同志生平</div>
-        <div style="text-align:center;font-family:var(--mono);font-size:var(--fs-xs);color:#6f6557;margin:6px 0 14px">2009-11-08 · 本报讣告栏</div>
+        <div style="text-align:center;font-family:var(--mono);font-size:var(--fs-xs);color:#6f6557;margin:6px 0 14px">2009-11-08 · 本报网站发布</div>
         <p style="font-size:var(--fs-body);line-height:2;text-align:justify">林秋同志，女，32 岁，沅川市人。2004 年进入《沅川晚报》工作，任夜班编辑。她工作认真，业务扎实，长期承担夜间版面编排，多次获评报社先进个人。</p>
         <p style="font-size:var(--fs-body);line-height:2;text-align:justify">林秋同志性格内向，近年因工作压力较大，患有${I('fake_depression', '抑郁症')}。2009 年 11 月 7 日晚，林秋同志在报社印刷间因病情发作，不幸去世。报社对此深表痛心。</p>
         <p style="font-size:var(--fs-body);line-height:2;text-align:justify">林秋同志生前未有子女。家属代表：郑维（单位同事）。丧事从简。</p>
         <p style="font-size:var(--fs-sm);color:#6f6557">（本报对林秋同志的离去深表哀悼。关于网络上的不实猜测，本报保留追究法律责任的权利。）</p>
       </div>
       <div style="border:1px solid #c9bda8;padding:12px 14px;margin-top:14px;font-size:var(--fs-sm);line-height:1.9;background:#fbefd9">
-        <b>更正（11 月 9 日）</b>：本报 11 月 8 日《林秋同志生平》中“因病情发作”应改为“因长期抑郁自杀”。特此更正。
+        <b>网站更正（11 月 9 日）</b>：后台将 11 月 8 日发布稿中的“因病情发作”改为“因长期抑郁自杀”。该更正无医疗证明或家属署名。
       </div>
       <p style="margin-top:14px">${L('/portal/obituaries', '← 返回讣告栏')}　${L('/portal/corrections', '更正与致歉')}　${L('/blog/post/lastword', '如果明天没有报纸')}</p>
     </div>
   </div>`
 };
 
-PAGES['/archive/dossier-2005'] = {
+HIDDEN['/archive/dossier-2005'] = {
   site: 'archive', title: '2005 年 3 月档案汇编 - 市城建档案馆',
+  requires: ['date_real'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -2156,13 +2144,13 @@ PAGES['/archive/dossier-2005'] = {
 
         <p style="margin-top:12px"><b>一、3 号楼消防验收原始记录（2005-03-10）</b><br>验收项目：疏散通道、应急照明、灭火器配置、防火门。东侧通道实测宽度 0.9 米，低于规范 1.2 米；通道内堆放水泥袋 37 袋、钢筋 12 捆；应急照明 2 盏，1 盏损坏。结论：不合格，限期 3 月 12 日前整改。验收人签名：两名，其中一名字迹无法辨认。</p>
 
-        <p style="margin-top:12px"><b>二、工地门卫登记（2005-03-11 至 03-12）</b><br>22:05　赵国强（钢筋工）入場，未登记出场。<br>23:40　泵车 C-033 入场。<br>03:20　泵车离场。<br>05:30　马国强驾车离场，同行货车一辆，车厢加盖帆布。<br>门卫备注：货车出场时，马工让不要登记车牌。</p>
+        <p style="margin-top:12px"><b>二、工地门卫登记（2005-03-11 至 03-12）</b><br>22:05　赵国强（钢筋工）入场，未登记出场。<br>23:40　泵车 C-033 入场。<br>03:20　泵车离场。<br>05:30　马国强驾车离场，同行货车一辆，车厢加盖帆布。<br>门卫备注：货车出场时，马工让不要登记车牌。</p>
 
         <p style="margin-top:12px"><b>三、混凝土送料单（节选）</b><br>C-031　18 方　19:40<br>C-032　18 方　21:05<br>C-033　18 方　23:10<br>C-034　24 方　01:30　备注：补方，东南角加厚<br>合计 78 方。设计用量 72 方。多出的 6 方，未注明用途。</p>
 
-        <p style="margin-top:12px"><b>四、工资表说明（2005 年 3 月）</b><br>赵国强，工号 0311，钢筋工，出勤 9 天。3 月 11 日后未打卡，工资停发。家属签字栏空白。经办人：马国强。复核：空白。</p>
+        <p style="margin-top:12px"><b>四、工资表说明（2005 年 3 月）</b><br>赵国强，工号 ${I('employee_id', '0311')}，钢筋工，出勤 9 天。3 月 11 日后未打卡，工资停发。家属签字栏空白。经办人：马国强。复核：空白。</p>
 
-        <p style="margin-top:12px;font-size:var(--fs-sm);color:#7d7662">档案馆收档单：A-17 应收 6 页，实收 5 页，缺第 3 页。收档人：郑维（晚报方面）。收档日期：2009-11-08。</p>
+        <p style="margin-top:12px;font-size:var(--fs-sm);color:#7d7662">档案馆收档单：A-17 应收 6 页，实收 5 页，缺${I('page3', '第 3 页')}。收档人：郑维（晚报方面）。收档日期：2009-11-08。</p>
         <p style="margin-top:12px">${L('/archive', '← 返回检索')}　${L('/archive/report-full', '事故报告全文')}　${L('/archive/personnel', '人员登记 B-10')}　${L('/company/pour-log', '浇筑原始记录')}</p>
       </div></div>
     </div>
@@ -2182,7 +2170,7 @@ PAGES['/portal/aftermath'] = {
       <p style="margin-top:8px"><b>2019-11</b>　沅川论坛关闭。公告只有一句：“本站停止服务。”数据没有迁移。赵敏的账号最后一次登录，是关闭前一天的 23:47。</p>
       <p style="margin-top:8px"><b>2026-11</b>　你买下这个域名。服务商说，附赠一份 2009 年的网站备份，“反正也没人要了”。你把它恢复上线。首页自动跳到了最后一版。</p>
       <p style="margin-top:8px"><b>2026-11-07 23:59</b>　后台显示：本版待签。值班编辑一栏为空。</p>
-      <p style="margin-top:8px"><b>2026-11-08 00:03</b>　签版后网站自动刷新。访问量从 000003 变为 000004。后台日志新增一行：“值班编辑：已到岗。”</p>
+      <p style="margin-top:8px"><b>2026-11-08 00:03</b>　后台留有一条未执行的自动任务：“签版后刷新访问量”。是否执行，取决于待签清样的处理结果。</p>
       <p style="font-size:var(--fs-sm);color:#6f6557;margin-top:14px">（备份文件共 1.7 GB，其中网页 1,306 个、图片 214 张。没有一张的时间晚于 2009 年 11 月 7 日 23:59。）</p>
       <p style="font-size:var(--fs-sm);color:#6f6557">（本页由域名持有人整理，不属于 2009 年原始备份。）</p>
       <p style="margin-top:12px">${L('/portal', '← 返回头版')}　${L('/portal/about', '关于本报')}　${L('/portal/notice', '停刊公告')}　${L('/admin', 'CMS 登录')}</p>
@@ -2190,8 +2178,9 @@ PAGES['/portal/aftermath'] = {
   </div>`
 };
 
-PAGES['/company/internal-memo'] = {
+HIDDEN['/company/internal-memo'] = {
   site: 'company', title: '内部备忘录汇编 - 南桥建设集团',
+  requires: ['page3'],
   render: (s) => `
   <div class="site site-company">
     <div class="company-shell">
@@ -2199,7 +2188,7 @@ PAGES['/company/internal-memo'] = {
       <div class="company-body">
         <h2 style="font-family:var(--serif);font-size:var(--fs-h2);color:#12354f;margin-bottom:8px">内部备忘录汇编（4 份）</h2>
         <p><b>备忘一　2005-03-12</b><br>关于 3 号楼“人员坠落”一事，统一口径为“该人员擅自离岗，去向不明”。对家属可一次性补助两万元，须签“与集团无关”承诺书。现场监控硬盘已交办公室保管。<span style="color:#5e6e7a">签发：马国强</span></p>
-        <p style="margin-top:10px"><b>备忘二　2006-03-13</b><br>食堂周小云、清洁李红、调度陈静，均按“个人原因离职”处理。工牌注销日期统一填 2005-03-11，理由写“系统升级”。对外不回应。如有记者询问，转办公室。<span style="color:#5e6e7a">签发：集团办公室</span></p>
+        <p style="margin-top:10px"><b>备忘二　2009-03-13（补录）</b><br>食堂周小云（2006 年离职）、清洁李红（2007 年离职）、调度陈静（2008 年离职）的工牌，均补录为 2009-03-13 集中注销，理由统一填“系统升级”。不得把三人的原离职日期改写成同一天。对外询问转办公室。<span style="color:#5e6e7a">签发：集团办公室</span></p>
         <p style="margin-top:10px"><b>备忘三　2008-12-22</b><br>南桥站系列失踪案已结案，结论“离家出走”。感谢晚报郑总在报道口径上的支持。明年广告投放按原计划执行。<span style="color:#5e6e7a">签发：马国栋</span></p>
         <p style="margin-top:10px"><b>备忘四　2009-11-06</b><br>晚报林秋近期多次到集团及档案馆查阅旧档，已取得 A-17 复印件。建议：一、由郑总安排其“休息”；二、官网消防演习新闻保留，作为统一说法；三、如对方继续追问，法务介入。<span style="color:#5e6e7a">签发：集团办公室</span></p>
         <p style="font-size:var(--fs-sm);color:#5e6e7a;margin-top:12px">（本汇编由 2010 年集团资产清算时流出，未列入正式档案。第 5 份备忘录缺失。）</p>
@@ -2209,8 +2198,9 @@ PAGES['/company/internal-memo'] = {
   </div>`
 };
 
-PAGES['/portal/feature/17/2'] = {
+HIDDEN['/portal/feature/17/2'] = {
   site: 'portal', title: '未刊稿：十七号楼的裂缝（下）',
+  requires: ['page3'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">未刊稿 · 续<small>FEATURE · 第 2 页</small></div><div class="portal-date">林秋<br>2009-11-06</div></div>
@@ -2218,9 +2208,9 @@ PAGES['/portal/feature/17/2'] = {
       <div class="headline" style="font-size:var(--fs-h2)">十七号楼的裂缝（下）</div>
       <div class="scene-note" style="margin:6px 0 14px">本报记者 林秋</div>
       <p style="font-size:var(--fs-body);line-height:2;text-align:justify">从 17 号楼出来，我去了南桥站。二十三时四十分，末班车进站，停了两分钟，没有开门。司机隔着玻璃看了我一眼，摇了摇头。我明白他的意思：没有人下车。</p>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">站台上有一个穿灰外套的女人，她背对着我，手里拿着一把红伞。我走过去，问她是不是在等人，她说，等一个说好回来的人；我问，等多久了，她说，二十一年。</p>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">站台上有一个穿灰外套的女人，她背对着我，手里拿着一把红伞。我走过去，问她是不是在等人，她说，等一个说好回来的人；我问，等多久了，她说，四年。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我告诉她，我是晚报的记者，正在查 2005 年 3 月 11 日的事。她回过头。雾很大，我看不清她的脸，只看见她风衣的扣子，和我那件一样，少了最下面一颗。</p>
-      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">她说，你别查了。我说，为什么。她说，查到最后，你会发现自己也站在站台上。</p>
+      <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">她说，你别查了。我说，为什么？她说，查到最后，你会发现自己也站在站台上。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我回到报社，把这段写进稿子，郑主任看了，说，删掉。我说，这是采访，他说，这不是采访，这是你做梦。</p>
       <p style="font-size:var(--fs-body);line-height:2;margin-top:8px;text-align:justify">我把删掉的部分另存了一份。如果有一天，有人看到这篇未刊稿，请替我确认一件事：2005 年 3 月 11 日晚上，站在南桥站等末班车的那个女人，是不是也撑着一把刻了 L.Q. 的红伞。</p>
       <p style="font-size:var(--fs-sm);color:#6f6557;margin-top:14px">（本页未刊。编辑批注：“下半部分涉及记者本人，不宜发表。”）</p>
@@ -2240,14 +2230,14 @@ PAGES['/archive/audio-transcript'] = {
         <h2>印刷间录音整理（节选）</h2>
         <div class="doc-no">来源：印刷间旧电脑硬盘 · 时长 47 分钟 · 整理：匿名</div>
         <p style="margin-top:10px"><b>23:12　郑维：</b>稿子我看了。原稿不能发。你签删改版，明天你还是编辑。</p>
-        <p><b>林秋：</b>第 3 页呢。</p>
+        <p><b>林秋：</b>第 3 页呢？</p>
         <p><b>郑维：</b>在我这儿。你复印的那张，复印件不算证据。</p>
         <p><b>林秋：</b>那什么算。人埋在地基里，算不算。</p>
         <p><b>郑维：</b>（停顿）小林，你妈那边，社里会照顾。</p>
         <p><b>林秋：</b>你在威胁我。</p>
         <p><b>郑维：</b>我在帮你。</p>
         <p style="margin-top:8px"><b>23:40　（脚步声，门响）</b></p>
-        <p><b>林秋：</b>谁。</p>
+        <p><b>林秋：</b>谁？</p>
         <p><b>郑维：</b>老周吧。我先走。你把版排完，别签。</p>
         <p style="margin-top:8px"><b>23:52　（门关。机器空转声。）</b></p>
         <p><b>23:57　（敲门声，三下。）</b></p>
@@ -2267,39 +2257,40 @@ PAGES['/company/gallery/2005'] = {
     <div class="company-shell">
       <div class="company-head"><div class="company-logo">2005 年相册<small>ALBUM · 3 号楼</small></div><div class="company-nav">${L('/company', '首页')}　${L('/company/gallery', '员工风采')}　${L('/company/projects/3', '工程日志')}</div></div>
       <div class="company-body">
-        <h2 style="font-family:var(--serif);font-size:var(--fs-h2);color:#12354f;margin-bottom:6px">2005 年 3 月 · 3 号楼</h2>
+        <h2 style="font-family:var(--serif);font-size:var(--fs-h2);color:#12354f;margin-bottom:6px">2005 年 3 月 · 3 号楼归档相册</h2>
         <div class="gallery-grid">
-          <div class="gallery-item"><img src="assets/corridor_crack.jpg" alt="3 号楼内部走廊"><div class="cap">2005-03-10 · 3 号楼夜间停工</div></div>
-          <div class="gallery-item"><img src="assets/red_umbrella_platform.jpg" alt="南桥站方向的红伞"><div class="cap">2005-03-11 · 南桥站方向（画面下方有一把红伞）</div></div>
+          <div class="gallery-item"><img src="assets/construction_site.jpg" alt="雾夜中落锁的施工通道"><div class="cap">3 号楼基坑通道资料照 · 2005 年 3 月（归档标注）</div></div>
+          <div class="gallery-item"><img src="assets/red_umbrella_platform.jpg" alt="候车亭旁的一把红伞"><div class="cap">2006-03-12 失物登记附片 · 后补入册</div></div>
         </div>
-        <p style="margin-top:12px;font-size:var(--fs-body);line-height:2;color:#284a5e">照片说明：这不是合影。3 月 10 日夜里，3 号楼只剩收工后的现场，人已经走了。原件背面用圆珠笔写着：“3 月 10 日，3 号楼夜班，实到 11 人。一个都不能少。”名字都在背面，画面里一个也没有。</p>
-        <p style="font-size:var(--fs-body);line-height:2;color:#284a5e">另一张照片摄于 3 月 11 日傍晚，远处是南桥站。画面下方有一抹红色，放大后是一把伞。伞下没有人。</p>
-        <p style="font-size:var(--fs-sm);color:#5e6e7a">备注：相册由集团办公室 2009 年 10 月数字化。相册原件的背面，比扫描件多了一行字：“少的那个人，算我的。”</p>
-        <p style="font-size:var(--fs-sm);line-height:2;color:#284a5e">相册最后一页夹着一张便签，是马国强的字：“照片里的人都还在。不在的那两个，不用洗出来。”</p>
+        <p style="margin-top:12px;font-size:var(--fs-body);line-height:2;color:#284a5e">第一张为集团移交的施工现场资料照，画面显示落锁通道，不能单凭照片判断门内情况。原件背面另记：“3 月 10 日夜班，应到 11 人。”</p>
+        <p style="font-size:var(--fs-body);line-height:2;color:#284a5e">第二张是 2006 年失物登记附片，后来补入 2005 年相册。画面中只能确认红伞，伞柄刻字无法辨认；文字背注记为“L.Q.”，并附失物编号 LF-2006-0312。</p>
+        <button class="btn-old" data-action="compare">查看红伞背注与归档关系</button>
+        <p style="margin-top:10px;font-size:var(--fs-sm);color:#5e6e7a">背注同时注明：同册附 2005 年 3 月工资表，供核对夜班人员。工资表可独立调阅，不以红伞照片作为访问凭证。</p>
         <p style="margin-top:12px">${L('/company', '← 返回首页')}　${L('/company/gallery', '返回相册')}　${L('/company/staff', '工资表')}　${L('/archive/personnel', '人员登记')}</p>
       </div>
     </div>
   </div>`
 };
 
-PAGES['/portal/letters/teacher'] = {
+HIDDEN['/portal/letters/teacher'] = {
   site: 'portal', title: '读者来信：代笔的老师',
+  requires: ['victim_name'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">读者来信<small>LETTER · 2009-11-10</small></div><div class="portal-date">寄件人：南桥小学 代课老师<br>收件人：沅川晚报</div></div>
     <div style="max-width:var(--article-max);margin:18px auto 0;background:#fdfaf1;border:1px solid #c9bda8;padding:26px 30px;font-size:var(--fs-body);line-height:2.1">
       <p>编辑同志：</p>
       <p>我是南桥小学的代课老师。林秋的母亲不识字，这些年给她女儿的信，都是我代笔的。11 月 9 日，村里人从镇上打印店拉回一张网页，说上面有林秋的名字。她拿来给我看，问我，这是不是秋儿。</p>
-      <p>我不知道怎么回答。报纸上写，林秋同志因长期抑郁自杀。可是上个月她寄钱回来，还托人带话，说排完这一版就回家。她母亲把这句话记在心里，每天傍晚坐在村口，看班车来没来。</p>
+      <p>我不知道怎么回答。网站上写，林秋同志因长期抑郁自杀。可是上个月她寄钱回来，还托人带话，说排完这一版就回家。她母亲把这句话记在心里，每天傍晚坐在村口，看班车来没来。</p>
       <p>她母亲不识字，可她把女儿寄回来的每一张汇款单都压在箱底，拿出来给我看，说这一张是中秋寄的，这一张是冬至。她说秋儿从小写字好看，在村小念书时，老师把她的作文贴在墙上。后来秋儿去了城里，信就少了，改成打电话。她母亲接电话时，总说家里都好，你别操心，说完就哭，怕女儿听见，捂着嘴。</p>
       <p>她让我替她写一封信。她说一句，我写一句。她说：“秋儿，家里的地还在。你要是不开心，就回来。妈不识字，你别骗妈。”</p>
-      <p>写到这里，她哭了。我劝她，也许报纸写错了。她说，报纸怎么会写错。</p>
+      <p>写到这里，她哭了。我劝她，也许报纸写错了。她说，这上面怎么会写错。</p>
       <p>编辑同志，我不懂你们城里的事。我只想问一句：林秋最后排的那一版，能不能念给她母亲听。她不识字，但她听得懂。哪怕只念名字，也好。</p>
       <p>她说，秋儿最后排的那一版，她在电视上见过一眼，黑底白字，她看不懂，可她认得女儿的名字。她让我把那一页的字一个一个念给她听，说念完了，她就去村口等，等秋儿坐末班车回来。她不知道，末班车早就不载她女儿了。</p>
-      <p>我把这封信念给她母亲听，念到“你别骗妈”的时候，她打断我，说，秋儿不会骗我，是你们骗了秋儿。说完她就平静了，把汇款单一张张抚平、收好，放进棉袄最里面的兜。她说，明天她还要去村口等。她说，末班车虽然不停，可万一呢，万一秋儿这回坐的是早班车。我没敢接话。我知道，早班车也不会有她了。</p>
+      <p>我把这封信念给她母亲听，念到“你别骗妈”的时候，她打断我，说，秋儿不会骗我，是你们骗了秋儿。说完她就平静了，把汇款单一张张抚平、收好，放进棉袄最里面的兜。她说，明天她还要去村口等。她说，末班车到站也不开门，可万一呢，万一秋儿这回坐的是早班车。我没敢接话。我知道，早班车也不会有她了。</p>
       <p style="text-align:right">南桥小学 代课老师　2009 年 11 月 10 日</p>
       <p style="font-size:var(--fs-sm);color:#6f6557">（来信未刊。编辑部签收栏空白。信纸背面有一行铅笔字：“已转郑总。”）</p>
-      <p style="margin-top:12px">${L('/portal/letters', '← 返回读者来信')}　${L('/blog/post/mother', '母亲的信')}　${L('/portal/obituaries/linqiu', '见报版生平')}　${L('/portal', '返回头版')}</p>
+      <p style="margin-top:12px">${L('/portal/letters', '← 返回读者来信')}　${L('/blog/post/mother', '母亲的信')}　${L('/portal/obituaries/linqiu', '网站发布稿')}　${L('/portal', '返回头版')}</p>
     </div>
   </div>`
 };
@@ -2351,8 +2342,9 @@ PAGES['/bus/notice-2005'] = {
   </div>`
 };
 
-PAGES['/portal/letters/worker'] = {
+HIDDEN['/portal/letters/worker'] = {
   site: 'portal', title: '读者来信：一个夜班工人',
+  requires: ['thread_real'],
   render: (s) => `
   <div class="site site-portal">
     <div class="portal-mast"><div class="portal-logo">读者来信<small>ANONYMOUS · 2009-11-06</small></div><div class="portal-date">无寄件人地址<br>邮戳：南桥支局</div></div>
@@ -2362,7 +2354,7 @@ PAGES['/portal/letters/worker'] = {
       <p>那天的雾很大，塔吊灯照下去，只看见一片白。坑底的声音先是闷的，像隔着水，后来就尖了，喊的什么我听不清，只听见“拉我一把”四个字，一遍一遍。马工站在泵车边上，背对着坑，他说把声音开大，别让外头听见。我们就把油门踩到底，混凝土的轰鸣盖过了一切，也盖住了那四个字。</p>
       <p>第二天早上，马工给我们每人发了二百块，让我们回家休息三天。我拿着钱去南桥站坐车，站台上有个女人，撑一把红伞，她问我，看见她哥没有，我说没有，她说了声谢谢，还站在那儿。</p>
       <p>这四年我换了好几个工地。每到三月，我就睡不着。报纸上写她们是离家出走，我知道不是！可我不敢说。我还有一个女儿，在上小学。</p>
-      <p>那二百块钱我没敢花，压在箱底，跟那枚公交票根放一起。票根上的油印已经糊了，日期还看得见，2005 年 3 月 12 日。那天本是他该发工资的日子，也是她们开始失踪的日子。我女儿问我，爸爸你为什么每年三月都不说话。我说，爸爸在想一个人。她问是谁，我说，是一个没来得及上来的人。</p>
+      <p>那二百块钱我没敢花，压在箱底，跟那枚公交票根放一起。票根上的油印已经糊了，日期还看得见，2005 年 3 月 12 日。那天本是他该发工资的日子。后来我才知道，第二年三月，又有人没再回来。</p>
       <p>上个月，我在新工地看见晚报的记者来采访，是个女的，姓林。她问我 2005 年的事，我说不知道。她走的时候，回头看了我一眼。那个眼神，跟站台上的女人一样。</p>
       <p>我每年三月都做同一个梦：我站在坑边，手里攥着一根绳子往下放，可绳子没有底。坑里有人在喊，声音越来越远。我醒来，枕头是湿的，窗外天还没亮。我老婆问我怎么了，我说做噩梦了。她不知道是什么梦，我也不敢说。</p>
       <p>前天我把那二百块钱拿出来，去了一趟南桥站。我把钱放在雨棚下，压了一块石头，石头是从工地边上捡的，还带着水泥灰。我不知道该给谁，就当是给他，也给她们。风很大，钱没有被吹走。我站了一会儿，站台上没有人，只有那把红伞，伞面往我这边歪了一下，像有人在点头。我赶紧走了，怕待久了，就不想走了。</p>
@@ -2397,8 +2389,9 @@ PAGES['/company/delivery'] = {
   </div>`
 };
 
-PAGES['/archive/evidence-list'] = {
+HIDDEN['/archive/evidence-list'] = {
   site: 'archive', title: '物证清单 - 市城建档案馆',
+  requires: ['page3'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
@@ -2407,11 +2400,11 @@ PAGES['/archive/evidence-list'] = {
         <div class="stamp">未编目</div>
         <h2>南桥站系列案 · 物证清单</h2>
         <div class="doc-no">整理人：匿名　整理时间：2009-11-08</div>
-        <p><b>物证一　红雨伞</b><br>红色，八骨，伞柄刻有 L.Q.。2006、2009 年两次出现在南桥站候车亭。伞面干燥，伞骨有新换痕迹。未提取指纹。</p>
+        <p><b>物证一　${I('red_umbrella', '红雨伞')}</b><br>红色，八骨。文字背注称伞柄刻有 L.Q.，现有照片无法辨认刻字。2006、2009 年两次出现在南桥站候车亭。未提取指纹。</p>
         <p><b>物证二　黑色雨鞋</b><br>37 码，鞋底有水泥。2007-08-03 在南桥站候车亭拾获。鞋内有一张 17 路车票，日期 2007-08-02。</p>
         <p><b>物证三　公交卡</b><br>卡号 0311，余额 4.1 元。2008-12-20 在 17 路末班车拾获。刷卡记录显示，最后一次使用是 2008-12-19 23:38，南桥站。</p>
         <p><b>物证四　保温桶</b><br>不锈钢，容量 1.5 升，内有红烧肉余温。2009-11-07 末班车回场时发现。桶底刻着一个“秋”字。</p>
-        <p><b>物证五　消防验收记录复印件</b><br>A-17 第 3 页，复印于 2009-10-26。边缘有林秋的批注：“通道 0.9 米，人出不来。”</p>
+        <p><b>物证五　${I('page3', '消防验收记录复印件')}</b><br>A-17 第 3 页，复印于 2009-10-26。边缘有林秋的批注：“通道 0.9 米，人出不来。”</p>
         <p><b>物证六　录音带</b><br>印刷间旧电脑硬盘内音频，2009-11-07 23:12—23:59。最后三秒有敲门声。</p>
         <p><b>物证七　2005 年 3 月工资表</b><br>赵国强，工号 0311，出勤 9 天。家属签字栏空白。</p>
         <p><b>物证八　旧刊残页</b><br>2005-03-12 第 2 版，寻人启事一栏被撕去，残留“赵”字的一半。</p>
@@ -2423,31 +2416,29 @@ PAGES['/archive/evidence-list'] = {
   </div>`
 };
 
-PAGES['/archive/case-timeline'] = {
-  site: 'archive', title: '全案时间线 - 市城建档案馆',
+HIDDEN['/archive/case-timeline'] = {
+  site: 'archive', title: '案卷编年索引 - 市城建档案馆',
+  requires: ['pattern'],
   render: (s) => `
   <div class="site site-archive">
     <div class="archive-wrap">
-      <div class="archive-head"><div class="archive-logo">全案时间线<small>TIMELINE · 1987—2026</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
+      <div class="archive-head"><div class="archive-logo">案卷编年索引<small>TIMELINE · 1987—2026</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
       <div class="archive-body"><div class="doc doc-timeline">
         <div class="stamp">整理</div>
-        <h2>南桥案 · 全案时间线</h2>
-        <div class="doc-no">据公开报道、卷宗与录音整理　未编号</div>
-        <p><b>1987</b>　《沅川晚报》创刊。同年，南桥石桥开始拆除。</p>
-        <p><b>1994</b>　南桥河填埋。填土未分层夯实。此事无正式记录。</p>
-        <p><b>1998</b>　南桥建设集团成立，马国栋任董事长。</p>
-        <p><b>2005-03-10</b>　3 号楼消防验收不合格，东侧通道 0.9 米。</p>
-        <p><b>2005-03-11 22:40</b>　钢筋工赵国强坠落基坑。现场继续浇筑。</p>
-        <p><b>2005-03-12</b>　赵敏到工地寻人，被劝离。晚报第 2 版寻人启事被改为“无名氏”。</p>
-        <p><b>2005-03-13</b>　消防整改回执填写“已完成”，无复查签字。</p>
-        <p><b>2006-03-11 / 2007-08-02 / 2008-12-19</b>　周小云、李红、陈静先后在南桥站失踪。</p>
-        <p><b>2008-12-31</b>　系列失踪案以“离家出走”结案。</p>
-        <p><b>2009-10-26</b>　林秋调阅 A-17，复印第 3 页。</p>
-        <p><b>2009-11-07 22:10</b>　编前会决定撤稿。23:12 印刷间录音开始。23:59 录音中断。</p>
-        <p><b>2009-11-08</b>　晚报停刊。林秋讣告见报，后更正为“抑郁自杀”。</p>
-        <p><b>2026-11-07</b>　域名恢复。最后一版仍显示“待签”。</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662;margin-top:10px">时间线末端有一行新添的铅笔字：“补充：签版人——值班编辑。”</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662">附注：本时间线由三段不同字迹拼成。第一段止于 2009 年 11 月 8 日，第二段止于 2026 年 11 月 7 日。第三段只有一句：“她还在站台上。”没有落款，也没有日期。</p>
+        <h2>南桥相关案卷 · 编年索引</h2>
+        <div class="doc-no">据公开报道与卷宗目录整理　不作责任认定</div>
+        <p><b>1987</b>　《沅川晚报》创刊。</p>
+        <p><b>1994</b>　南桥河填埋。现有公开材料未收录完整施工记录。</p>
+        <p><b>1998</b>　南桥建设集团成立。</p>
+        <p><b>2005-03-10</b>　A-17 所附消防验收记录形成，结论为不合格。</p>
+        <p><b>2005-03-11 / 03-12</b>　A-17 事故卷形成；3 月 12 日旧刊刊登暂停施工消息与赵国强寻人启事。</p>
+        <p><b>2005-03-13</b>　消防整改回执填写“已完成”，复查签字栏空白。</p>
+        <p><b>2006—2008</b>　周小云、李红、陈静先后被报失踪，各案分别结案；2009 年合并为 B-09 保管。</p>
+        <p><b>2009-10-26</b>　林秋调阅 A-17，登记复印一份。</p>
+        <p><b>2009-11-07</b>　最后一版清样留存，未签印。</p>
+        <p><b>2009-11-08 / 11-09</b>　晚报停刊；网站发布林秋讣告，次日后台修改死因说法。</p>
+        <p><b>2026-11-07</b>　域名恢复，待签清样重新出现在后台。</p>
+        <p style="font-size:var(--fs-sm);color:#7d7662;margin-top:10px">整理说明：本索引只帮助定位材料，不补写三起失踪案的结果，也不代替司法机关认定任何人员责任。</p>
         <p style="margin-top:12px">${L('/archive', '← 返回检索')}　${L('/archive/dossier-2005', '2005 年档案汇编')}　${L('/archive/evidence-list', '物证清单')}　${L('/last-edition', '最后一版')}</p>
       </div></div>
     </div>
@@ -2455,7 +2446,6 @@ PAGES['/archive/case-timeline'] = {
 };
 
 /* ================= 隐藏页 ================= */
-const HIDDEN = {};
 
 HIDDEN['/archive/2005-03-11'] = {
   site: 'archive', title: '2005-03-11 事故调查报告',
@@ -2470,9 +2460,9 @@ HIDDEN['/archive/2005-03-11'] = {
         <div class="doc-no">2005 年 3 月 11 日 · 南桥花园一期 3 号楼</div>
         <p>2005 年 3 月 11 日 22 时 40 分，南桥花园一期 3 号楼地基施工现场发生一起人员坠落事故。死者：<span class="redacted ${s.flags.redacted ? 'revealed' : ''}" id="redact-name">赵国强</span>，男，34 岁，四川籍务工人员。</p>
         <p>事故发生后，现场负责人马国强未按规定上报，擅自将遗体转移，并指使夜班工人连夜浇筑混凝土。3 月 12 日，家属到工地寻人，被以“擅自离岗”为由劝离。</p>
-        <p>调查报告第 3 页记录：3 号楼消防通道验收不合格，通道被施工方上锁，堆放建材。该页在归档时被撕下，下落不明。</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662">经办人：郑维（晚报方面）　归档日期：2009-11-08</p>
-        <div style="margin-top:12px"><button class="btn-old" data-action="redact">查看源文件 / 恢复涂黑</button></div>
+        <p>调查报告${I('page3', '第 3 页')}记录：3 号楼消防通道验收不合格，通道被施工方上锁，堆放建材。该页在归档时被撕下，下落不明。</p>
+        <p style="font-size:var(--fs-sm);color:#7d7662">卷宗调阅人：郑维（晚报方面）　归档日期：2009-11-08</p>
+        <div style="margin-top:12px"><button class="btn-old" data-action="redact">${s.flags.redacted ? '重新核对已恢复文字' : '核对涂黑处与源文件'}</button></div>
         <p style="margin-top:10px">${L('/archive/report-full', '查看调查报告全文 →')}</p>
         ${s.info.includes('page3') ? `<p style="margin-top:6px">${L('/archive/doc/A-17', '调取第 3 页（A-17） →')}</p>` : ''}
       </div>
@@ -2493,7 +2483,7 @@ HIDDEN['/archive/2005-03-18'] = {
         <h2>2005 年 3 月 18 日工地记录</h2>
         <div class="doc-no">南桥花园一期 · 奠基仪式</div>
         <p>2005 年 3 月 18 日，南桥花园一期举行奠基仪式。当日无施工事故，无人员伤亡，无异常记录。</p>
-        <p>本页面由集团办公室提供，未纳入市档案馆正式卷宗。</p>
+        <p>本页面由集团办公室提供，未纳入市档案馆正式卷宗。其“3 月 18 日奠基”与 3 月 12 日旧刊所载“3 月 11 日已施工”不一致，不能据此排除其他日期的施工或事故记录。</p>
         <div style="margin-top:12px">${L('/company/projects', '查看项目大事记')}</div>
       </div>
       <p>${L('/archive', '← 返回检索')}</p></div>
@@ -2537,7 +2527,7 @@ HIDDEN['/forum/recover?NQ-1108'] = {
 
 HIDDEN['/company/staff'] = {
   site: 'company', title: '2005 年 3 月工资表',
-  requires: ['red_umbrella'],
+  requires: ['victim_name'],
   render: (s) => `
   <div class="site site-company">
     <div class="company-shell">
@@ -2570,7 +2560,7 @@ HIDDEN['/weather?t=2340'] = {
       <p style="font-size:var(--fs-body);line-height:2">2006-03-11 23:40　雾　能见度 15 米　17 路末班车正常</p>
       <p style="font-size:var(--fs-body);line-height:2">2007-08-02 23:40　雾　能见度 18 米　17 路末班车正常</p>
       <p style="font-size:var(--fs-body);line-height:2">2008-12-19 23:40　雾　能见度 12 米　17 路末班车正常</p>
-      <p style="margin-top:12px;font-size:var(--fs-sm);color:#6d685e">三次“正常”的末班车，驾驶员日志都写着“南桥站无人下车”。</p>
+      <p style="margin-top:12px;font-size:var(--fs-sm);color:#6d685e">三次“正常”的末班车，驾驶员日志都写着“南桥站无人下车”。${I('pattern', '三个失踪夜')}的天气、失物与卷宗日期可以互相核对。</p>
       <p style="margin-top:12px">${L('/portal/weather', '← 返回天气')}</p>
     </div>
   </div>`
@@ -2578,7 +2568,7 @@ HIDDEN['/weather?t=2340'] = {
 
 HIDDEN['/blog/post/0311'] = {
   site: 'blog', title: '未发布草稿：2009-11-07 23:58',
-  requires: ['employee_id'],
+  requires: ['thread_real'],
   render: (s) => `
   <div class="site site-blog">
     <div class="blog-wrap">
@@ -2586,11 +2576,10 @@ HIDDEN['/blog/post/0311'] = {
       <div class="blog-main"><div class="blog-post" style="min-height:380px">
         <h2>最后一版</h2>
         <div class="post-meta">林秋 · 2009-11-07 23:58</div>
-        <p>如果有人在看这篇草稿，说明我已经不在了。</p>
-        <p>2005 年 3 月 11 日，南桥花园一期工地死了一个人，赵国强，工号 0311。他被埋进 3 号楼的地基，马国强连夜浇了混凝土。他妹妹赵敏来找过，被辞退了。</p>
-        <p>2006 年到 2008 年，三个在工地干活的女人先后在南桥站失踪。周小云、李红、陈静。她们都发现了地基的事。报纸说她们离家出走。</p>
-        <p>我拍了消防通道的照片。郑维知道了。今晚他让我去印刷间。</p>
-        <p>如果这张照片能发出去，请把它放在头版。不要放在讣告栏。</p>
+        <p>老周留下的 3 月 12 日清样夹在字典里。0311 不是投诉编号，是赵国强的工号；人员登记、工资表和档案汇编可以互相核对。</p>
+        <p>A-17 第 3 页的复印件还不能单独说明全部经过。我要把验收日期、门卫登记和浇筑记录放在一起，再请当晚的人开口。</p>
+        <p>周小云、李红、陈静的名字先留在采访本里。卷宗能证明她们失踪、失物被捡到，以及案件以“离家出走”结案，不能替她们补写一个未经证实的结局。</p>
+        <p>今晚我去问郑维，为什么删稿，也问他第 3 页在哪里。清样和名单都已另存。</p>
         <p style="color:#6f6557;font-size:var(--fs-sm);margin-top:16px">（草稿未发布。自动保存于 23:58。）</p>
       </div></div>
       <aside class="blog-side"><div class="side-block"><h3>相关</h3>${L('/blog', '夜班日记')}${L('/forum', '沅川论坛')}</div></aside>
@@ -2607,12 +2596,12 @@ HIDDEN['/archive/doc/A-17'] = {
       <div class="archive-head"><div class="archive-logo">案卷 A-17<small>第 3 页 · 消防验收记录</small></div><div class="scene-note" style="color:#c9d2b8">${L('/archive', '返回检索')}</div></div>
       <div class="archive-body"><div class="doc doc-report">
         <div class="stamp">已归档</div>
-        <h2>南桥花园一期 3 号楼消防验收记录</h2>
+        <h2>南桥花园一期 3 号楼${I('page3', '消防验收记录')}</h2>
         <div class="doc-no">2005-03-10 · 验收单位：市消防支队</div>
         <p>3 号楼东侧消防通道宽度不足 1.2 米，通道内堆放水泥袋、钢筋。验收结论：不合格，限期整改。</p>
-        <p>2005 年 3 月 11 日，施工方未整改，继续施工。当日 22:40，钢筋工赵国强在地基作业时坠落，被连夜浇筑的混凝土掩埋。</p>
+        <p>2005 年 3 月 11 日，施工方未整改，继续施工。当日 22:40，钢筋工${I('victim_name', '赵国强')}在地基作业时坠落，随后被混凝土掩埋。</p>
         <p>2009 年 11 月 7 日，本报夜班编辑林秋在采访中取得本页复印件。当晚，林秋在印刷间死亡。</p>
-        <p style="font-size:var(--fs-sm);color:#7d7662">经办人：郑维（晚报方面）　归档：2009-11-08</p>
+        <p style="font-size:var(--fs-sm);color:#7d7662">卷宗调阅人：郑维（晚报方面）　归档：2009-11-08</p>
       </div>
       <p style="margin-top:12px">${L('/archive/missing', '失踪人口卷宗')}　${L('/archive', '返回检索')}</p></div>
     </div>
@@ -2630,8 +2619,11 @@ HIDDEN['/forum/user/zhaomin'] = {
       <p><b>最后登录：</b>2026-11-07 23:47</p>
       <p><b>签名档：</b>哥，我还在等。</p>
       <p><b>每年一帖：</b>2005—2026，每年 3 月 12 日，只发一句“哥，我还在等”。</p>
-      <p style="margin-top:12px;border-top:1px dashed #b9cddd;padding-top:10px">站内信（未读）：<br>“你是今年第一个找到这里的人。如果你要签那一版，请把我的名字划掉。我还有一个孩子。”</p>
-      <p style="margin-top:12px">${L('/last-edition', '去最后一版')}</p>
+      <p style="margin-top:12px;border-top:1px dashed #b9cddd;padding-top:10px"><b>站内信（未读）</b><br>
+        ${s.flags.read_witness_request ? '“你是今年第一个找到这里的人。如果你要签那一版，请把我的名字划掉，也不要公开夜班工人的身份。我还有一个孩子。”<br><span style="color:#66737d">已读。匿名要求可在最后一版的“证人保护版”中执行。</span>' : '<button class="btn-old" data-action="read-witness">阅读这封站内信</button>'}
+      </p>
+      <p style="font-size:var(--fs-xs);color:#7d8b97">异常记录：论坛公开公告称 2019 年停止服务，但恢复资料仍生成 2026 年登录与发帖计数，来源无法核验。</p>
+      ${s.flags.read_witness_request ? `<p style="margin-top:12px">${s.info.includes('original') ? L('/last-edition', '查看最后一版的证人保护版') : L('/admin', '前往 CMS 核对最后一版权限')}</p>` : ''}
     </div>
   </div>`
 };
@@ -2646,12 +2638,12 @@ HIDDEN['/admin'] = {
       <h2>值班编辑登录</h2>
       <div class="admin-sub">上次登录：2009-11-07 23:58　IP：印刷间</div>
       <label for="admin-user">用户名</label>
-      <input id="admin-user" type="text" autocomplete="off" placeholder="值班编辑的上级">
+      <input id="admin-user" type="text" autocomplete="off" placeholder="用户名">
       <label for="admin-pass">密码</label>
-      <input id="admin-pass" type="password" autocomplete="off" placeholder="那名工人的工号">
+      <input id="admin-pass" type="password" autocomplete="off" placeholder="密码">
       <div style="display:flex;gap:8px;margin-top:14px"><button class="mbtn primary" data-action="login">登录</button><button class="mbtn" data-route="/portal">取消</button></div>
       <div id="login-err" class="err"></div>
-      <div class="hint">编辑部账号登录。连续输错三次将锁定。</div>
+      <div class="hint">请使用编辑部已登记的账号。系统维护账号不能签版。</div>
     </div>
   </div>`
 };
@@ -2663,13 +2655,13 @@ HIDDEN['/last-edition'] = {
   <div class="site site-last">
     <div class="last-wrap">
       <div class="last-head"><h1>最后一版</h1><p>2009-11-07 23:59 · 等待值班编辑签版 · 十七年后</p></div>
-      <div class="scene-photo last-hero"><img src="assets/print_room.jpg" alt="深夜印刷间"><div class="cap">印刷间 · 23:59</div></div>
+      <div class="scene-photo last-hero"><img src="assets/print_room.jpg" alt="深夜印刷设备的资料场景"><div class="cap">印刷间资料照 · 场景复原，非当夜现场取证</div></div>
       <div class="last-grid">
         <div class="last-card"><div class="seal">原稿</div><h2>地基下面</h2><div class="byline">林秋 · 2009-11-07 23:58</div>
-          <p>2005 年 3 月 11 日，南桥花园一期工地，钢筋工赵国强死在 3 号楼地基里。工地负责人马国强连夜浇筑混凝土，把尸体埋进地基。</p>
-          <p>2006—2008 年，三名在工地工作的女性——周小云、李红、陈静——先后发现异常，在南桥站失踪。警方以“离家出走”结案。</p>
-          <p>本报夜班编辑林秋在调查中取得消防验收记录。2009 年 11 月 7 日，林秋在印刷间死亡，调查稿被删。</p>
-          <p style="font-size:var(--fs-xs);color:#6f6557">附：消防通道照片、工资表、案卷 A-17。</p>
+          <p>2005 年 3 月 11 日，钢筋工赵国强在 3 号楼地基施工中坠落。事故报告与夜班笔录指向同一经过：现场未组织救援，马国强要求继续浇筑。${(s.info.includes('pour_log') || s.info.includes('personnel')) ? '浇筑记录与人员登记补上了当晚的停机时间与在岗人数。' : ''}具体法律责任应由司法机关认定。</p>
+          <p>2006—2008 年，周小云、李红、陈静先后在南桥站附近失踪。现有卷宗能证明失踪、失物及“离家出走”的结案结论，不能证明三人的死因；本报建议重启调查，而非补写未经证实的结局。</p>
+          <p>林秋在调查中取得消防验收记录。2009 年 11 月 7 日，她在印刷间死亡，调查稿被删。网站后来补录的“抑郁自杀”没有医疗证明或家属署名，本版不予采用。</p>
+          <p style="font-size:var(--fs-xs);color:#6f6557">附：消防验收记录、工资表${s.info.includes('personnel') ? '、人员登记' : ''}${s.info.includes('pour_log') ? '、浇筑记录' : ''}与 B-09 卷宗。${s.info.includes('zhaomin') ? '实名附录：赵敏、夜班工人王某。' : '附录只列证据编号，不公开证人身份。'}</p>
         </div>
         <div class="last-card"><div class="seal">删改版</div><h2>林秋同志生平</h2><div class="byline">郑维 · 2009-11-07 23:59</div>
           <p>林秋同志，女，32 岁，本报夜班编辑。因长期抑郁，于 2009 年 11 月 7 日在印刷间自杀。本报深表哀悼。</p>
@@ -2677,19 +2669,60 @@ HIDDEN['/last-edition'] = {
           <p>南桥花园一期项目系市优质工程，集团董事长马国栋表示，将继续为城市建设贡献力量。</p>
           <p style="font-size:var(--fs-xs);color:#6f6557">（本版已由总编辑郑维审定。）</p>
         </div>
+        ${s.flags.read_witness_request ? `<div class="last-card"><div class="seal">证人保护版</div><h2>地基下面</h2><div class="byline">林秋原稿 · 匿名校订</div>
+          <p>本版保留赵国强事故经过、A-17 第 3 页与三起失踪案的复核请求，不采用无证明的“抑郁自杀”说法。</p>
+          <p>应来信人要求，家属改称“赵某”，夜班工人仅称“王某”；删除住址、联系方式与可识别家属的信息。匿名不改变事实核验标准。</p>
+          <p style="font-size:var(--fs-xs);color:#6f6557">附录只列证据名称与存档编号，不公开证人真实身份。</p>
+        </div>` : ''}
       </div>
-      <div class="last-actions">
+      <div class="last-check">原稿发稿核验：${[['victim_name','死者姓名'],['page3','A-17 第 3 页'],['pattern','三起失踪案记录']].map(([id,label]) => `<span class="${s.info.includes(id) ? 'ok' : 'missing'}">${label}：${s.info.includes(id) ? '已附' : '待核'}</span>`).join('')}</div>
+      ${s.flags.honeypot ? '<div class="last-note">系统维护账号仅有查看权限，不能签版或撤版。</div>' : `<div class="last-actions">
         <button class="mbtn primary" data-action="sign" data-version="original">签发原稿</button>
-        ${s.info.includes('zhaomin') ? `<button class="mbtn" data-action="sign" data-version="witness">签发原稿 · 证人匿名</button>` : ''}
+        ${s.flags.read_witness_request ? `<button class="mbtn" data-action="sign" data-version="witness">签发证人保护版</button>` : ''}
         <button class="mbtn" data-action="sign" data-version="edited">签发删改版</button>
-        <button class="mbtn" data-action="sign" data-version="stop">撤版</button>
-      </div>
-      <div class="last-note">签版不可撤销。关闭页面不会保存当前选择。</div>
+        <button class="mbtn" data-action="sign" data-version="stop">撤版（不签印）</button>
+      </div>`}
+      <div class="last-note">签版或撤版不可撤销。原稿与证人保护版须先完成上述三项核验；撤版会保留清样，不会印出任何文章。</div>
     </div>
   </div>`
 };
 
-/* 蜜罐后台 */
+/* 已登录但清样核验未完成 */
+HIDDEN['/admin/pending'] = {
+  site: 'admin', title: '沅川晚报 CMS · 清样待核',
+  requires: [],
+  render: (s) => {
+    const checks = [
+      ['victim_name', '死者身份（事故报告涂黑处）'],
+      ['page3', 'A-17 第 3 页（消防验收记录）'],
+      ['pattern', '三起失踪案（B-09 卷宗）']
+    ];
+    const done = checks.filter(([id]) => s.info.includes(id)).length;
+    return `
+  <div class="site site-admin">
+    <div class="admin-box" style="max-width:var(--article-max)">
+      <div class="scene-note">YUANCHUAN EVENING NEWS · CMS 2.0</div>
+      <h2>清样待核</h2>
+      <div class="admin-sub">已登录：郑维（总编辑）　·　2009-11-07 23:59</div>
+      <div style="border:1px solid #b8b2a5;padding:12px;margin-top:12px;font-size:var(--fs-sm);line-height:1.9">
+        <b>最后一版 · 待签清样</b><br>
+        发稿核验 ${done}/3。核验未完成前，清样正文不向值班编辑开放。
+      </div>
+      <div style="margin-top:12px;font-size:var(--fs-sm);line-height:2">
+        ${checks.map(([id, label]) => `<div style="color:${s.info.includes(id) ? '#2f6b4a' : '#8a5a2b'}">${s.info.includes(id) ? '✓ 已核' : '○ 待核'}　${label}</div>`).join('')}
+      </div>
+      <p style="font-size:var(--fs-sm);line-height:1.9;color:#5c5548;margin-top:12px">编辑部不会在没有原始材料的情况下放版。缺少的项目，请回到网站与档案馆核对，而不是在这里反复试密码。</p>
+      <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+        <button class="mbtn" data-route="/admin">重新登录</button>
+        <button class="mbtn" data-route="/portal">返回晚报</button>
+        <button class="mbtn" data-route="/search">打开检索</button>
+      </div>
+      <div class="hint">提示：事故报告、档案汇编与物证清单可以交叉核对第 3 页；B-09 卷宗直接列出三个失踪夜。</div>
+    </div>
+  </div>`;
+  }
+};
+
 HIDDEN['/admin/honeypot'] = {
   site: 'admin', title: '沅川晚报 CMS · 管理后台',
   requires: [],
@@ -2702,10 +2735,10 @@ HIDDEN['/admin/honeypot'] = {
       <div style="border:1px solid #b8b2a5;padding:12px;margin-top:12px;font-size:var(--fs-sm);line-height:1.9">
         <b>待发布：最后一版（已审定）</b><br>
         林秋同志生平 · 删改版<br>
-        <span style="color:#7d7d72">状态：等待签版</span>
+        <span style="color:#7d7d72">系统维护账号仅有查看权限，不能签版。</span>
       </div>
-      <div style="display:flex;gap:8px;margin-top:14px"><button class="mbtn primary" data-action="sign" data-version="edited">签版并发布</button><button class="mbtn" data-route="/admin">退出</button></div>
-      <div class="hint">默认账号仅供系统维护。编辑部账号请使用值班编辑权限。</div>
+      <div style="display:flex;gap:8px;margin-top:14px"><button class="mbtn" data-route="/admin">退出维护账号</button></div>
+      <div class="hint">如需处理待签清样，请退出后使用编辑部账号登录。</div>
     </div>
   </div>`
 };

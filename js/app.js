@@ -9,11 +9,13 @@
 
   const state = {
     info: [],
+    sources: {},
     flags: {},
     ending: null,
     settings: { ...DEFAULT_SETTINGS },
     route: '/portal',
     visited: ['portal'],
+    seenRoutes: [],
     tabs: [],
     activeTabId: null
   };
@@ -134,11 +136,20 @@
       if (!raw) { ensureTabs(); return false; }
       const d = JSON.parse(raw);
       if (Array.isArray(d.info)) state.info = d.info.filter(id => INFO_LABELS[id]);
+      if (d.sources && typeof d.sources === 'object') {
+        Object.keys(d.sources).forEach(id => {
+          if (!INFO_LABELS[id] || !Array.isArray(d.sources[id])) return;
+          state.sources[id] = d.sources[id].filter(x => x && typeof x.route === 'string').slice(0, 12).map(x => ({
+            route: normalizeRoute(x.route), title: String(x.title || routeTitle(x.route))
+          }));
+        });
+      }
       if (d.flags) state.flags = d.flags;
       if (d.ending) state.ending = d.ending;
       if (d.settings) state.settings = { ...DEFAULT_SETTINGS, ...d.settings };
       if (d.route) state.route = normalizeRoute(d.route);
       if (Array.isArray(d.visited)) state.visited = d.visited;
+      if (Array.isArray(d.seenRoutes)) state.seenRoutes = d.seenRoutes.filter(x => typeof x === 'string').map(normalizeRoute).slice(-400);
       restoreTabs(d.tabs, d.activeTabId, state.route || '/portal');
       return true;
     } catch (e) { ensureTabs(); return false; }
@@ -147,9 +158,9 @@
   function save() {
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify({
-        info: state.info, flags: state.flags,
+        info: state.info, sources: state.sources, flags: state.flags,
         ending: state.ending, settings: state.settings, route: state.route,
-        visited: state.visited, tabs: state.tabs, activeTabId: state.activeTabId
+        visited: state.visited, seenRoutes: state.seenRoutes, tabs: state.tabs, activeTabId: state.activeTabId
       }));
     } catch (e) { /* 隐私模式忽略 */ }
   }
@@ -544,7 +555,7 @@
       '/portal/letters': 'www.yuancheng-evening.com/letters',
       '/portal/corrections': 'www.yuancheng-evening.com/corrections',
       '/portal/contact': 'www.yuancheng-evening.com/contact',
-      '/portal/archive': 'www.yuancheng-evening.com/archive/2005-03-11',
+      '/portal/archive': 'www.yuancheng-evening.com/archive/2005-03-12',
       '/portal/about': 'www.yuancheng-evening.com/about',
       '/portal/rss': 'www.yuancheng-evening.com/rss.xml',
       '/portal/notice': 'www.yuancheng-evening.com/notice',
@@ -563,7 +574,7 @@
       '/forum/board/demolition': 'bbs.yuancheng.cn/board/demolition',
       '/forum/board/rent': 'bbs.yuancheng.cn/board/rent',
       '/forum/board/football': 'bbs.yuancheng.cn/board/football',
-      '/forum/thread/1': 'bbs.yuancheng.cn/thread/NQ-1107',
+      '/forum/thread/1': 'bbs.yuancheng.cn/thread/1722',
       '/forum/thread/2': 'bbs.yuancheng.cn/thread/1723',
       '/forum/thread/3': 'bbs.yuancheng.cn/thread/1724',
       '/forum/thread/4': 'bbs.yuancheng.cn/thread/1725',
@@ -637,6 +648,7 @@
     if (route.startsWith('/company/staff')) return 'www.nanqiao-construction.com/staff';
     if (route.startsWith('/blog/post/')) return 'blog.yuancheng.cn/linqiu/' + route.split('/').pop();
     if (route === '/admin/honeypot') return 'www.yuancheng-evening.com/admin/honeypot';
+    if (route === '/admin/pending') return 'www.yuancheng-evening.com/admin/pending';
     if (route.startsWith('/admin')) return 'www.yuancheng-evening.com/admin';
     return 'www.yuancheng-evening.com' + (route === '/' ? '' : route);
   }
@@ -652,12 +664,21 @@
     toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
   }
 
-  function learn(id, noRerender = false) {
-    if (!id || !INFO_LABELS[id] || has(id)) return;
-    state.info.push(id);
+  function learn(id, noRerender = false, sourceRoute = state.route) {
+    if (!id || !INFO_LABELS[id]) return;
+    const isNew = !has(id);
+    const fallback = INFO_SOURCES[id] || ['/portal', '来源页面'];
+    const route = normalizeRoute(sourceRoute || fallback[0]);
+    if (!Array.isArray(state.sources[id])) state.sources[id] = [];
+    const exists = state.sources[id].some(x => x.route === route);
+    if (route !== '/404' && route !== '/403' && !exists) {
+      state.sources[id].push({ route, title: route === fallback[0] ? fallback[1] : routeTitle(route) });
+    }
+    if (!isNew && exists) return;
+    if (isNew) state.info.push(id);
     save();
     $$('.info[data-info="' + id + '"]').forEach(n => n.classList.add('known'));
-    toast('已记录信息：' + INFO_LABELS[id]);
+    toast(isNew ? '已记录信息：' + INFO_LABELS[id] : '已补充来源：' + INFO_LABELS[id]);
     sfx('reveal');
     refreshStatus();
     renderRecords();
@@ -678,28 +699,112 @@
     if (forward) forward.disabled = !tab || tab.historyIndex >= tab.history.length - 1;
   }
 
-  /* ---------------- 调查记录 ---------------- */
+  /* ---------------- 采访本 ---------------- */
+  const NOTEBOOK_GROUPS = [
+    ['事故报告 A-17', ['date_real', 'date_fake', 'victim_name', 'page3']],
+    ['公交与天气', ['bus_time']],
+    ['论坛与博客', ['thread_real', 'thread_fake', 'zhaomin', 'red_umbrella']],
+    ['读者来信与失踪案', ['pattern', 'eight_years']],
+    ['集团材料', ['employee_id', 'pour_log', 'personnel', 'fake_fire', 'fake_rectify']],
+    ['后台与终稿', ['admin_user', 'original', 'fake_depression']]
+  ];
+
   function renderRecords() {
     const list = $('#record-list');
     if (!list) return;
+    let html = '';
     if (!state.info.length) {
-      list.innerHTML = '<div class="record-empty">还没有调查记录。<br>点击网页中的信息，记录会自动出现在这里。</div>';
+      html += '<div class="record-empty">采访本还是空的。<br>在网页里读到值得记下的材料，点一下原文就能归档。</div>';
     } else {
-      list.innerHTML = state.info.map((id, index) => {
-        const source = INFO_SOURCES[id] || ['/portal', '来源页面'];
-        return '<button type="button" class="record-item" data-record-route="' + source[0] + '">' +
-          '<span class="record-order">' + String(index + 1).padStart(2, '0') + '</span>' +
+      const row = (id) => {
+        const index = state.info.indexOf(id);
+        const fallback = INFO_SOURCES[id] || ['/portal', '来源页面'];
+        const captured = Array.isArray(state.sources[id]) ? state.sources[id] : [];
+        const sources = captured.length ? captured : [{ route: fallback[0], title: fallback[1] }];
+        return sources.map((source, sourceIndex) => '<button type="button" class="record-item" data-record-route="' + escapeHtml(source.route) + '">' +
+          '<span class="record-order">' + String(index + 1).padStart(2, '0') + (sources.length > 1 ? '.' + (sourceIndex + 1) : '') + '</span>' +
           '<span class="record-copy"><b>' + escapeHtml(INFO_LABELS[id]) + '</b>' +
-          '<small>' + escapeHtml(source[1]) + '</small><code>' + escapeHtml(fakeUrl(source[0])) + '</code></span>' +
-          '<span class="record-open" aria-hidden="true">↗</span></button>';
+          '<small>' + escapeHtml(source.title || routeTitle(source.route)) + (sources.length > 1 ? ' · 来源 ' + (sourceIndex + 1) + '/' + sources.length : '') + '</small><code>' + escapeHtml(fakeUrl(source.route)) + '</code></span>' +
+          '<span class="record-open" aria-hidden="true">↗</span></button>').join('');
+      };
+      const placed = new Set();
+      html += NOTEBOOK_GROUPS.map(([name, ids]) => {
+        const rows = ids.filter(id => has(id)).map(id => { placed.add(id); return row(id); }).join('');
+        return rows ? '<div class="record-group"><div class="record-group-head">' + name + '</div>' + rows + '</div>' : '';
       }).join('');
-      $$('.record-item', list).forEach(el => el.addEventListener('click', () => {
-        closeDrawer();
-        navigate(el.dataset.recordRoute);
-      }));
+      const rest = state.info.filter(id => !placed.has(id));
+      if (rest.length) html += '<div class="record-group"><div class="record-group-head">未归类</div>' + rest.map(row).join('') + '</div>';
     }
+    html += '<div class="record-guide"><button type="button" class="mbtn" id="record-guide">需要一点方向？</button><small>可选提示，不替你判断下一步。</small></div>';
+    list.innerHTML = html;
+    $$('.record-item', list).forEach(el => el.addEventListener('click', () => {
+      closeDrawer();
+      navigate(el.dataset.recordRoute);
+    }));
+    const guide = $('#record-guide', list);
+    if (guide) guide.addEventListener('click', showInvestigationHint);
     const count = $('#record-count');
     if (count) count.textContent = String(state.info.length);
+  }
+
+  function currentHint() {
+    if (!has('thread_real')) return [
+      '你还没有拿到林秋被删掉的那条主题。先看论坛主题列表，别被同名的公开讨论帖带偏。',
+      '已删主题只留下一个 NQ 编号。站务公告可以按编号恢复它。',
+      '在论坛首页找到 NQ-1107 并记下，然后到站务公告提交恢复。'
+    ];
+    if (!has('date_real')) return [
+      '事故日期不要用集团项目页上的时间代替。公交公司的历史公告更接近原始记录。',
+      '去南桥公交的 17 路线主页，翻到 2005 年的停运公告。',
+      '公告写的是 2005-03-11 末班车停运。把这个日期带进档案馆检索。'
+    ];
+    if (!has('victim_name') || !has('page3')) return [
+      '档案里的姓名被涂黑了，报告还缺一页。你需要在不同卷宗之间交叉核对。',
+      '事故报告涂黑处、档案汇编、物证清单，都能互相补上缺的那一块。',
+      '在 2005-03-11 事故报告里核对涂黑姓名；第 3 页在档案汇编或物证清单里补记。'
+    ];
+    if (!has('pattern')) return [
+      '终稿不能只写 2005 年。南桥站附近还有没被并进同一份结论的失踪。',
+      'B-09 卷宗按日期列了失踪夜；分类广告里的失物登记也能按时间排。',
+      '打开档案馆 B-09，记下三个失踪夜；或把分类广告的失物按日期升序排列。'
+    ];
+    if (!has('admin_user') || !has('employee_id')) return [
+      'CMS 不接受凭空猜出来的账号。总编辑是谁、赵国强的工号是多少，都得先在站内找到。',
+      '总编辑的名字在讣告或停刊公告上；工号在工资表、人员登记或档案汇编里。',
+      '记下郑维和 0311，再从晚报页脚进入后台。默认维护账号不能签版。'
+    ];
+    if (!has('original')) return [
+      '登录成功不等于可以签版。清样只对完成核验的编辑开放。',
+      '如果后台把你挡在清样外，说明还有材料没核完。检查死者身份、第 3 页和三起失踪记录。',
+      '补齐三项核验后重新登录；签之前，先把原稿、删改版和证人版都读一遍。'
+    ];
+    if (!state.flags.read_witness_request) return [
+      '原稿已经能签。但你还没听过证人对发表方式的要求。',
+      '留言本里的赵敏通向论坛资料；她的站内信会说明她怕什么。',
+      '读完赵敏的站内信，再回最后一版，会出现证人保护版。'
+    ];
+    return [
+      '证据已经足够，剩下的是选择，不是再找材料。',
+      '原稿保留实名附录；证人保护版隐去身份；删改版与撤版也各有代价。',
+      '回到最后一版，逐段核对三种版本的差别，再决定签哪一版。'
+    ];
+  }
+
+  function showInvestigationHint() {
+    closeDrawer();
+    const hints = currentHint();
+    let level = 0;
+    const wrap = openModal(`
+      <button class="modal-close" aria-label="关闭">×</button>
+      <div class="modal-kicker">OPTIONAL GUIDANCE</div>
+      <h2>调查提示</h2>
+      <p id="hint-copy" style="min-height:74px;line-height:1.9"></p>
+      <div class="modal-actions"><button class="mbtn" data-hint="0">一点方向</button><button class="mbtn" data-hint="1">下一步</button><button class="mbtn" data-hint="2">明确操作</button></div>
+    `);
+    const copy = $('#hint-copy', wrap);
+    const show = (n) => { level = n; copy.textContent = hints[level]; };
+    $$('[data-hint]', wrap).forEach(b => b.addEventListener('click', () => show(Number(b.dataset.hint))));
+    show(0);
   }
 
   function escapeHtml(s) {
@@ -765,7 +870,7 @@
       <div class="modal-kicker">ABOUT</div>
       <h2>关于《明日讣告》</h2>
       <p>2026 年，你买下一家旧晚报的域名。网站恢复上线，最后一版停在“待签”。</p>
-      <p>这不是一个关于找出凶手的故事，而是一个关于“要不要把最后一版印出来”的故事。</p>
+      <p>通过公开网页、归档资料与后台清样核对被改动的记录。最后由你决定如何处理待签清样。</p>
       <h3>操作</h3>
       <p>浏览页面中的链接、署名、日期与编号。部分栏目需要凭已知信息检索；站内搜索、论坛主题恢复与 CMS 登录均可使用。</p>
       <h3>制作</h3>
@@ -906,7 +1011,8 @@
   }
 
   function navigate(route) {
-    const r = normalizeRoute(route);
+    let r = normalizeRoute(route);
+    if (r === '/archive/doc/A-17' && !has('page3')) r = '/archive/report-full';
     ensureTabs();
     rememberScroll();
     let tab = activeTab();
@@ -936,7 +1042,7 @@
     const name = String(page.title || '').split(' - ')[0];
     const crumb = document.createElement('div');
     crumb.className = 'company-crumb';
-    crumb.innerHTML = '<a href="#/company">南桥建设集团</a> / <span>' + name + '</span>';
+    crumb.innerHTML = '<a href="#" class="navlink" data-route="/company">南桥建设集团</a> / <span>' + name + '</span>';
     body.insertBefore(crumb, body.firstChild);
   }
 
@@ -980,7 +1086,7 @@
     const facts = document.createElement('div');
     facts.className = 'site-facts' + (siteKey === 'company' ? ' site-facts-company' : '');
     if (siteKey === 'company') {
-      facts.innerHTML = '<div><b>集团简介</b><p>南桥建设集团成立于 1988 年，承担南桥片区旧城改造与安置房建设，累计完成建筑面积 42 万平方米。</p></div>' +
+      facts.innerHTML = '<div><b>集团简介</b><p>南桥建设集团成立于 1998 年，承担南桥片区旧城改造与安置房建设，累计完成建筑面积 42 万平方米。</p></div>' +
         '<div><b>联系方式</b><p>地址：南桥路 1 号<br>电话：0823-88110311<br>传真：0823-88110312</p></div>' +
         '<div><b>集团快讯</b><p>2009-11　南桥花园一期进入交付准备<br>2009-10　获评“优秀城市建设者”<br>2009-06　安全生产月活动结束</p></div>' +
         '<div><b>在建项目</b><p>南桥花园一期 3 号楼<br>南桥花园二期土方工程<br>南桥站配套道路</p></div>' +
@@ -1009,17 +1115,23 @@
     if (preserveScroll) tab.scroll[r] = previousScroll;
     state.route = r;
     let page = PAGES[r];
+    let accessible = !!page;
 
     if (!page && HIDDEN[r]) {
       page = HIDDEN[r];
       const req = page.requires || [];
       const missing = req.filter(x => !has(x));
-      if (missing.length) page = r === '/last-edition' ? PAGES['/403'] : PAGES['/404'];
+      if (missing.length) { page = PAGES['/403']; accessible = false; }
     }
-    if (!page) page = PAGES['/404'];
-    if (r === '/last-edition' && !has('original')) page = PAGES['/403'];
+    if (!page) { page = PAGES['/404']; accessible = false; }
+    if (r === '/last-edition' && !has('original')) { page = PAGES['/403']; accessible = false; }
+    if (accessible && !state.seenRoutes.includes(r)) {
+      state.seenRoutes.push(r);
+      if (state.seenRoutes.length > 400) state.seenRoutes.shift();
+    }
 
     viewport.innerHTML = composeSiteHtml(r, page).innerHTML;
+    markLinkStates(viewport);
     $$('img', viewport).forEach(img => {
       img.loading = 'lazy';
       img.decoding = 'async';
@@ -1089,7 +1201,7 @@
     ],
     archive: [
       ['查档服务', [['/archive', '检索首页'], ['/archive/reading-room', '阅览须知'], ['/archive/map', '馆藏地图'], ['/archive/dossier-2005', '2005 档案汇编']]],
-      ['馆藏专题', [['/archive/missing', '失踪人口卷宗'], ['/archive/case-closed', '结案卷宗'], ['/archive/evidence-list', '物证清单'], ['/archive/case-timeline', '全案时间线']]],
+      ['馆藏专题', [['/archive/missing', '失踪人口卷宗'], ['/archive/case-closed', '结案卷宗'], ['/archive/evidence-list', '物证清单'], ['/archive/case-timeline', '案卷编年索引']]],
       ['相关站点', [['/portal', '沅川晚报'], ['/company', '南桥建设集团'], ['/bus', '南桥公交']]]
     ]
   };
@@ -1125,6 +1237,17 @@
 
   function navLink(route, text) {
     return '<a href="#" class="navlink" data-route="' + route + '">' + text + '</a>';
+  }
+
+  function markLinkStates(root) {
+    const seen = new Set(state.seenRoutes);
+    $$('.navlink[data-route]', root).forEach(a => {
+      const rr = normalizeRoute(a.dataset.route);
+      a.classList.toggle('is-current', rr === state.route);
+      a.classList.toggle('is-visited', rr !== state.route && seen.has(rr));
+      if (rr === state.route) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
   }
 
   function appendSiteNav(root, siteKey) {
@@ -1412,6 +1535,45 @@
       });
     });
 
+    $$('.pg', viewport).forEach(pg => {
+      pg.setAttribute('role', 'button');
+      pg.setAttribute('tabindex', '0');
+      const unavailable = () => toast('该分页未包含在恢复备份中。');
+      pg.addEventListener('click', unavailable);
+      pg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); unavailable(); } });
+    });
+    $$('.forum-toolbar .btn-old', viewport).filter(b => !b.dataset.action && !b.dataset.route).forEach(b => {
+      b.addEventListener('click', () => {
+        if (b.textContent.trim() === '刷新') renderRoute(state.route, true);
+        else toast('恢复备份为只读，不能发布新内容。');
+      });
+    });
+    $$('.gallery-tags span', viewport).forEach(tag => {
+      tag.setAttribute('role', 'button'); tag.setAttribute('tabindex', '0');
+      const filter = () => toast(tag.textContent.trim() === '全部' ? '当前显示本备份收录的全部照片。' : '该分类未收录其他照片。');
+      tag.addEventListener('click', filter);
+      tag.addEventListener('keydown', e => { if (e.key === 'Enter') filter(); });
+    });
+    $$('.search-hot span', viewport).forEach(tag => tag.addEventListener('click', () => {
+      const input = $('#search-input');
+      if (input) { input.value = tag.textContent.trim(); handleAction('search'); }
+    }));
+    const forumSearch = $('#forum-search');
+    if (forumSearch) forumSearch.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const q = forumSearch.value.trim().toLowerCase();
+      const rows = $$('.forum-table tr', viewport);
+      let found = 0;
+      rows.forEach((row, i) => {
+        if (i === 0) return;
+        const match = !q || row.textContent.toLowerCase().includes(q);
+        row.style.display = match ? '' : 'none';
+        if (match) found++;
+      });
+      toast(q ? '本页找到 ' + found + ' 条主题。' : '已显示本页全部主题。');
+    });
+
     const rec = $('#recover-input');
     if (rec) rec.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); handleAction('recover'); } });
     const arc = $('#archive-input');
@@ -1426,14 +1588,17 @@
     if (action === 'recover') {
       const v = ($('#recover-input') || {}).value || '';
       const id = v.trim().toUpperCase().replace(/^NQ-?/, 'NQ-');
-      if (id === 'NQ-1107') navigate('/forum/recover?NQ-1107');
-      else if (id === 'NQ-1108') navigate('/forum/recover?NQ-1108');
+      if (id === 'NQ-1107') { learn('thread_real', true, '/forum'); navigate('/forum/recover?NQ-1107'); }
+      else if (id === 'NQ-1108') { learn('thread_fake', true, '/forum/thread/1'); navigate('/forum/recover?NQ-1108'); }
       else { toast('没有这个主题编号'); sfx('error'); }
     } else if (action === 'archive-search') {
       const v = (($('#archive-input') || {}).value || '').trim();
-      if (v.includes('2005-03-11')) navigate('/archive/2005-03-11');
-      else if (v.includes('2005-03-18')) navigate('/archive/2005-03-18');
-      else if (/A-?17/i.test(v)) navigate('/archive/doc/A-17');
+      if (v.includes('2005-03-11')) { learn('date_real', true, '/bus'); navigate('/archive/2005-03-11'); }
+      else if (v.includes('2005-03-18')) { learn('date_fake', true, '/company/projects'); navigate('/archive/2005-03-18'); }
+      else if (/A-?17/i.test(v)) navigate(has('page3') ? '/archive/doc/A-17' : '/archive/report-full');
+      else if (/B-?09|失踪/i.test(v)) navigate('/archive/missing');
+      else if (/B-?10|人员/i.test(v)) navigate('/archive/personnel');
+      else if (/B-?11|赵国强|寻人/i.test(v)) navigate('/archive/zhaoguoxiang');
       else { toast('没有找到相关卷宗'); sfx('error'); }
     } else if (action === 'login') {
       const u = (($('#admin-user') || {}).value || '').trim().toLowerCase();
@@ -1449,6 +1614,14 @@
           const err = $('#login-err');
           if (err) err.textContent = '用户名或密码错误。';
           sfx('error'); return;
+        }
+        state.flags.honeypot = false;
+        const coreReady = ['victim_name', 'page3', 'pattern'].every(has);
+        save();
+        if (!coreReady) {
+          navigate('/admin/pending');
+          toast('已登录：郑维 · 清样待核');
+          return;
         }
         learn('original', true);
         save();
@@ -1469,99 +1642,90 @@
         return;
       }
       const hits = [];
-      const add = (r, t, d) => hits.push(`<div style="padding:8px 0;border-bottom:1px dotted #c8bda9"><a href="#${r}" style="color:#1a3f8f">${t}</a><br><span style="font-size:10px;color:#8c8579">${d}</span></div>`);
-      if (/赵国强|0311|钢筋工/.test(q)) {
-        add('/portal/classifieds', '分类广告 · 寻人：赵国强', '2005 年 3 月 12 日，南桥工地');
-        add('/company/staff', '2005 年 3 月员工工资表', '需要先确认合影里的红雨伞');
-        add('/archive/doc/A-17', '案卷 A-17 · 第 3 页', '消防验收记录');
-        add('/archive/personnel', '2005 年 3 月工地人员登记（B-10）', '夜班应到 11 人，实到 10 人');
-        add('/archive/zhaoguoxiang', '赵国强寻人记录（B-11）', '赵敏，2005—2026');
+      const add = (r, t, d) => hits.push(`<div style="padding:8px 0;border-bottom:1px dotted #c8bda9"><a href="#" class="navlink" data-route="${r}">${t}</a><br><span style="font-size:10px;color:#8c8579">${d}</span></div>`);
+      if (/赵国强|钢筋工/.test(q)) {
+        add('/portal/classifieds', '分类广告 · 寻人：赵国强', '2009-11-07 · 家属征集线索');
+        add('/portal/archive', '2005-03-12 旧刊 · 暂停施工与寻人启事', '报纸文字转录 · 第 1 版及第 2 版残片');
       }
-      if (/马国强|马国栋|建设集团/.test(q)) {
-        add('/company/projects', '南桥花园一期 · 项目大事记', '2005 年 3 月奠基');
-        add('/company/projects/3', '3 号楼工程日志', '2005-03-11 混凝土浇筑');
-        add('/company/bid', '3 号楼地基加固工程招标', '2005-03-11 夜间施工');
-        add('/company/news', '集团新闻', '2005—2009');
-        add('/company/statement', '关于网络不实信息的声明', '2009-11-06 · “夜间消防演练”');
-        add('/company/safety', '3 号楼消防整改回执', '整改完成：2005-03-13');
-        add('/company/brochure', '南桥花园一期宣传册', '2009 · “安全生产零事故”');
-        add('/company/internal-memo', '内部备忘录汇编（4 份）', '2005—2009 · 统一口径');
+      if (/马国强|马国栋|建设集团|南桥花园/.test(q)) {
+        add('/portal/news', '南桥片区改造进入扫尾阶段', '2009-11-07 头版清样');
+        add('/portal/oldtown', '南桥旧事：南桥三记', '2009-10-24 · 副刊');
+        add('/portal/archive', '2005-03-12 旧刊 · 3 号楼暂停施工', '2005 年旧刊文字转录');
       }
       if (/郑维|zhengwei|总编/.test(q)) {
-        add('/portal/obituaries', '林秋同志讣告', '家属：郑维（单位同事）');
-        add('/admin', '晚报 CMS · 值班编辑登录', '需要用户名与工号');
-        add('/company/speech', '董事长致辞', '2009 年 11 月修订');
-        add('/portal/meeting', '编前会记录', '2009-11-07 22:10 · 内部资料');
+        add('/portal/obituaries', '林秋同志讣告', '网站资料 · 联系人郑维');
+        add('/portal/about', '关于本报 · 值班表', '总编辑：郑维');
+        add('/portal/notice', '停刊公告 · 2009 年 11 月值班表', '网站公告');
       }
       if (/赵敏|zhaomin/.test(q)) {
-        add('/portal/letters', '读者来信 · 赵', '2009-11-05 · “他叫赵国强，是我哥”');
-        add('/blog/guestbook', '留言本 · 赵敏的留言', '2009-11-05');
-        add('/forum/user/zhaomin', '用户资料：赵敏', '需要先在留言本里点开她的名字');
-        add('/forum/thread/4', '有人认识赵敏吗', '她每年三月十二都来站台');
-        add('/portal/letters/zhaomin', '赵敏来信（全文）', '2009-11-05 · “我只要他的名字”');
-        add('/forum/thread/7', '17 号楼住户联名信', '2009-11-06 · 23 户签字');
+        add('/portal/archive', '旧刊寻人启事 · 联系人赵敏', '2005-03-12 · 第 2 版残片转录');
+        add('/portal/classifieds', '分类广告 · 赵国强寻人', '2009-11-07');
       }
       if (/23:40|2340|末班/.test(q)) {
-        add('/bus', '17 路末班车时刻表', '南桥站终点，通常无人下车');
-        add('/forum/thread/2', '17 路末班车到底几点', '论坛讨论');
-        add('/weather?t=2340', '23:40 雾警记录', '需要先记住末班车时间');
+        add('/portal/news', '头版出行提示 · 17 路末班', '23:40 抵达南桥站终点');
+        add('/portal/weather', '天气与大雾预警', '2009-11-07 · 23:40 后有雾');
+        add('/portal/tv', '电视节目 · 法治在线', '23:40 · 南桥失踪案重播');
       }
-      if (/2005-03-11|3\s*月\s*11|事故/.test(q)) {
-        add('/archive/2005-03-11', '2005-03-11 事故调查报告', '需要准确的日期');
-        add('/portal/archive', '2005-03-11 旧刊', '第 1 版扫描件');
-        add('/forum/thread/5', '2005 年 3 月 11 日那晚谁在工地', '论坛旧帖');
-        add('/portal/feature/17', '未刊稿：十七号楼的裂缝', '2009-11-06');
-        add('/archive/report-full', '事故调查报告（全文）', '案卷 A-17');
-        add('/archive/personnel', '工地人员登记（B-10）', '2005 年 3 月');
-        add('/archive/dossier-2005', '2005 年 3 月档案汇编', '消防验收、门卫、送料单');
-        add('/bus/notice-2005', '2005-03-11 停运通知', '南桥站，雾，23:40');
-        add('/portal/feature/17/2', '未刊稿：十七号楼的裂缝（下）', '林秋遗稿');
-      }
-      if (/A-?17/i.test(q)) {
-        add('/archive/doc/A-17', '案卷 A-17 · 第 3 页', '需要先在事故报告里恢复涂黑');
-        add('/archive/map', '馆藏地图 · A 区', '城市建设卷宗');
+      if (/2005-03-11|2005-03-12|3\s*月\s*1[12]|事故/.test(q)) {
+        add('/portal/archive', '2005-03-12 旧刊 · 暂停施工与寻人启事', '涉及 3 月 11 日夜间施工');
+        add('/portal/oldtown', '南桥旧事 · 楼', '2005 年南桥花园一期动工');
       }
       if (/林秋|linqiu/.test(q)) {
-        add('/blog', '夜班编辑室', '林秋的个人博客');
-        add('/blog/post/nightshift', '夜班日记：最后一班', '2009-11-07 23:58');
-        add('/portal/obituaries', '林秋同志讣告', '2009-11-08');
-        add('/forum/recover', '主题恢复申请', '需要删除帖编号');
-        add('/portal/feature/17', '未刊稿：十七号楼的裂缝', '林秋遗稿');
-        add('/portal/notice', '停刊公告', '2009-11-08');
-        add('/blog/post/mother', '母亲的信', '2009-10-12');
-        add('/blog/post/notebook', '采访笔记：南桥站', '2009-10-30 · 未整理');
-        add('/portal/meeting', '编前会记录', '2009-11-07 22:10');
-        add('/portal/aftermath', '停刊之后（2009—2026）', '域名、备份与最后一版');
-        add('/archive/audio-transcript', '印刷间录音整理', '2009-11-07 23:12—23:59');
-        add('/portal/letters/teacher', '代笔老师的来信', '2009-11-10 · 林秋的母亲');
-        add('/portal/letters/worker', '夜班工人的匿名信', '2009-11-06 · “开大机器声音”');
-        add('/company/delivery', '南桥花园一期交付公告', '2009-11-08 · 17 号楼另行审核');
-        add('/archive/evidence-list', '南桥站系列案 · 物证清单', '红伞、雨鞋、公交卡、保温桶');
-        add('/archive/case-timeline', '全案时间线（1987—2026）', '据公开报道与卷宗整理');
+        add('/portal/obituaries', '林秋同志讣告', '2009-11-08 · 网站发布');
+        add('/portal/obituaries/linqiu', '林秋同志生平', '网站发布稿及后台更正');
+        add('/portal/notice', '停刊公告', '最后一版未签印');
+        add('/portal/oldtown', '南桥旧事', '专栏主持：林秋');
+        add('/portal/corrections', '更正与致歉', '网站后台修改记录');
       }
       if (!hits.length) {
-        box.innerHTML = `没有找到“${escapeHtml(q)}”。回响搜索只索引公开页面，已删除的内容不会出现在这里。`;
+        box.innerHTML = `没有找到“${escapeHtml(q)}”。这里不检索未刊稿、私人页面、其他机构档案或已删除内容。`;
       } else {
         box.innerHTML = `<div style="font-size:10px;color:#8c8579;margin-bottom:4px">找到 ${hits.length} 条结果</div>` + hits.join('');
+        markLinkStates(box);
+        $$('.navlink', box).forEach(a => a.addEventListener('click', e => {
+          e.preventDefault();
+          if (a.dataset.route) navigate(a.dataset.route);
+        }));
       }
       sfx('click');
     } else if (action === 'sort') {
       openSort();
     } else if (action === 'compare') {
       openCompare();
+    } else if (action === 'read-witness') {
+      if (!has('zhaomin')) { toast('没有可读取的站内信。'); sfx('error'); return; }
+      state.flags.read_witness_request = true;
+      save();
+      sfx('reveal');
+      renderRoute(state.route, true);
+      toast('已读证人请求：隐去赵敏与夜班工人身份');
     } else if (action === 'redact') {
       state.flags.redacted = true;
-      learn('victim_name', true);
-      learn('page3', true);
+      learn('victim_name', true, '/archive/2005-03-11');
       save();
-      toast('第 3 页：消防验收记录');
+      toast('已恢复死者姓名：赵国强');
       sfx('stamp');
       setTimeout(() => renderRoute(state.route, true), 350);
     } else if (action === 'sign') {
+      if (state.flags.honeypot) {
+        toast('系统维护账号仅有查看权限，不能签版或撤版。');
+        sfx('error');
+        return;
+      }
       const v = el.dataset.version;
       if (v === 'original' || v === 'witness') {
-        if (!has('original')) { toast('当前版本不可签发。'); sfx('error'); return; }
-        if (v === 'witness' && !has('zhaomin')) { toast('证人信息缺失。'); sfx('error'); return; }
+        const required = ['original', 'victim_name', 'page3', 'pattern'];
+        const missing = required.filter(id => !has(id));
+        if (missing.length) {
+          toast('发稿核验未完成：' + missing.map(id => INFO_LABELS[id]).join('、'));
+          sfx('error');
+          return;
+        }
+        if (v === 'witness' && !state.flags.read_witness_request) {
+          toast('尚未读取证人的匿名请求。');
+          sfx('error');
+          return;
+        }
       }
       openSignConfirm(v);
     } else if (action === 'back') {
@@ -1606,43 +1770,27 @@
     if (cancel) cancel.addEventListener('click', closeModal);
   }
 
-  /* ---------------- 照片比对 ---------------- */
+  /* ---------------- 照片背注 ---------------- */
   function openCompare() {
     const wrap = openModal(`
       <button class="modal-close" aria-label="关闭">×</button>
-      <div class="modal-kicker">IMAGE COMPARE</div>
-      <h2>图片对比</h2>
-      <p>拖动滑块查看两张照片的重合位置。</p>
-      <div class="compare-wrap">
-        <img src="assets/portal_site_2009.jpg" alt="工地远景">
-        <img src="assets/red_umbrella_platform.jpg" alt="南桥站方向" class="top" id="compare-top">
+      <div class="modal-kicker">PHOTO REGISTER · LF-2006-0312</div>
+      <h2>红伞照片与背注</h2>
+      <p>照片与文字背注是两条材料：画面只证明伞的外观，刻字来自登记人的文字记录。</p>
+      <div class="scene-photo"><img src="assets/red_umbrella_platform.jpg" alt="雾中候车亭旁的一把红伞"><div class="cap">失物登记附片 · 2006-03-12 · 不与其他机位照片叠合</div></div>
+      <div class="doc doc-dossier" style="margin-top:10px;padding:14px">
+        <b>原件背注（转录）</b>
+        <p>“红伞一把，伞柄刻 L.Q.。南桥站候车亭拾得。附片后补入集团 2005 年相册，同册附当年 3 月工资表。”</p>
+        <p style="color:#7d7662">刻字在照片中不可辨认，不能声称通过放大或照片重合看见。</p>
       </div>
-      <div class="compare-controls"><span>工地</span><input id="compare-range" type="range" min="0" max="100" value="20"><span>南桥站</span></div>
-      <div id="compare-msg" class="scene-note" style="min-height:18px;margin-top:6px">拖动滑块查看重合位置。</div>
-      <div style="margin-top:8px"><button class="mbtn" id="compare-detail" style="display:none">查看细节</button></div>
-      <div class="modal-actions"><button class="mbtn" id="compare-close">关闭</button></div>
+      <div class="modal-actions"><button class="mbtn primary" id="compare-detail">记录照片与背注</button><button class="mbtn" id="compare-close">关闭</button></div>
     `);
-    const range = $('#compare-range', wrap);
-    const top = $('#compare-top', wrap);
     const detail = $('#compare-detail', wrap);
-    const msg = $('#compare-msg', wrap);
-    if (range && top) {
-      range.addEventListener('input', () => {
-        const v = Number(range.value);
-        top.style.opacity = String(v / 100);
-        if (detail) detail.style.display = v > 50 ? '' : 'none';
-        if (msg) msg.textContent = v > 50 ? '两张照片的重合位置已显示。' : '拖动滑块查看重合位置。';
-      });
-    }
     if (detail) detail.addEventListener('click', () => {
-      if (!has('red_umbrella')) {
-        learn('red_umbrella', true);
-        toast('已记录信息：红雨伞');
-        sfx('reveal');
-        setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 1200);
-      } else {
-        toast('已记录信息：红雨伞');
-      }
+      state.flags.umbrella_note_read = true;
+      learn('red_umbrella', true, '/company/gallery/2005');
+      save();
+      setTimeout(() => { closeModal(); renderRoute(state.route, true); }, 700);
     });
     const close = $('#compare-close', wrap);
     if (close) close.addEventListener('click', () => { closeModal(); renderRoute(state.route, true); });
@@ -1652,24 +1800,24 @@
   function openSignConfirm(version) {
     const label = {
       original: '签发原稿',
-      witness: '签发原稿 · 证人匿名',
+      witness: '签发证人保护版',
       edited: '签发删改版',
       stop: '撤版'
     }[version] || '签版';
     const desc = {
-      original: '以当前版本签发，明早见报。',
-      witness: '以当前版本签发，证人姓名以化名见报。',
-      edited: '以删改版签发。',
-      stop: '撤下最后一版，不再签发。'
+      original: '保留实名附录，以完成核验的原稿签发。',
+      witness: '保留事实与证据编号，按证人请求隐去可识别身份。',
+      edited: '以郑维审定的删改版签发。',
+      stop: '不签发任何版本，原稿与删改版均保留为未印清样。'
     }[version] || '';
     const wrap = openModal(`
       <button class="modal-close" aria-label="关闭">×</button>
       <div class="modal-kicker">SIGN OFF</div>
       <h2>${label}</h2>
       <p>${desc}</p>
-      <p style="color:#a6492e">签版不可撤销。</p>
+      <p style="color:#a6492e">确认后不可撤销。</p>
       <div class="modal-actions">
-        <button class="mbtn primary" id="sign-yes">确认签版</button>
+        <button class="mbtn primary" id="sign-yes">${version === 'stop' ? '确认撤版' : '确认签版'}</button>
         <button class="mbtn" id="sign-no">再想想</button>
       </div>
     `);
@@ -1683,19 +1831,45 @@
   }
 
   function printThenEnding(version) {
-    sfx('print');
+    sfx(version === 'stop' ? 'stamp' : 'print');
     const overlay = document.createElement('div');
     overlay.className = 'print-overlay';
-    overlay.innerHTML = `
-      <div class="print-sheet">
-        <div style="text-align:center;font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:#8c8579">YUANCHUAN EVENING NEWS · LAST EDITION</div>
-        <h2>${version === 'edited' ? '林秋同志生平' : '地基下面'}</h2>
-        <div class="pline"></div>
-        <p>${version === 'edited' ? '林秋同志，女，32 岁，本报夜班编辑。因长期抑郁，于 2009 年 11 月 7 日在印刷间自杀。本报深表哀悼。' : '2005 年 3 月 11 日，南桥花园一期工地，钢筋工赵国强死在 3 号楼地基里。工地负责人马国强连夜浇筑混凝土，把尸体埋进地基。'}</p>
-        <p>${version === 'edited' ? '南桥站三名女性失踪案，经警方调查，均系离家出走，与南桥建设集团无关。' : '2006—2008 年，三名在工地工作的女性——周小云、李红、陈静——先后发现异常，在南桥站失踪。警方以“离家出走”结案。'}</p>
-        <div class="pline"></div>
-        <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:#8c8579"><span>值班编辑：${version === 'edited' ? '郑维' : '林秋'}</span><span>2009-11-07 23:59</span></div>
-      </div>`;
+    if (version === 'stop') {
+      overlay.innerHTML = `
+        <div class="print-sheet">
+          <div style="text-align:center;font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:#8c8579">LAST EDITION · NOT SIGNED</div>
+          <h2>最后一版未签印</h2>
+          <div class="pline"></div>
+          <p>原稿、证人保护版与删改版均保留在后台。印刷机没有送纸，没有任何一篇文章以本次操作见报。</p>
+          <p>清样状态：撤版保留　·　签发人：无　·　2009-11-07 23:59</p>
+        </div>`;
+    } else {
+      const hasPour = has('pour_log');
+      const hasPersonnel = has('personnel');
+      const hasZhaomin = has('zhaomin');
+      const evidenceNote = (hasPour || hasPersonnel)
+        ? '、' + [hasPour ? '浇筑记录' : '', hasPersonnel ? '人员登记' : ''].filter(Boolean).join('与')
+        : '';
+      const copy = version === 'edited' ? {
+        title: '林秋同志生平',
+        lines: ['林秋同志，女，32 岁，本报夜班编辑。因长期抑郁，于 2009 年 11 月 7 日在印刷间自杀。本报深表哀悼。', '南桥站三名女性失踪案，经警方调查，均系离家出走，与南桥建设集团无关。']
+      } : version === 'witness' ? {
+        title: '地基下面 · 证人保护版',
+        lines: ['本版依据 A-17、B-09' + evidenceNote + '，公开赵国强事故材料，并请求重启周小云、李红、陈静三起失踪案调查。三人的结局仍待查，不作推定。', '应来信人要求，家属写作“赵某”，夜班工人仅称“王某”。附录只列证据编号，不公开住址、联系方式与可识别家属的信息。']
+      } : {
+        title: '地基下面 · 原稿',
+        lines: ['事故报告、夜班笔录' + evidenceNote + '显示：赵国强坠落后未获救援，现场继续浇筑。具体法律责任由司法机关认定。', '周小云、李红、陈静三案重启核查；现有材料不能证明三人的死因。' + (hasZhaomin ? '实名附录保留赵敏与夜班工人王某。' : '附录只列证据编号，不公开证人身份。')]
+      };
+      overlay.innerHTML = `
+        <div class="print-sheet">
+          <div style="text-align:center;font-family:var(--mono);font-size:8px;letter-spacing:.2em;color:#8c8579">YUANCHUAN EVENING NEWS · LAST EDITION</div>
+          <h2>${copy.title}</h2>
+          <div class="pline"></div>
+          <p>${copy.lines[0]}</p><p>${copy.lines[1]}</p>
+          <div class="pline"></div>
+          <div style="display:flex;justify-content:space-between;font-family:var(--mono);font-size:8px;color:#8c8579"><span>值班编辑：${version === 'edited' ? '郑维' : '林秋'}</span><span>2009-11-07 23:59</span></div>
+        </div>`;
+    }
     document.body.appendChild(overlay);
     setTimeout(() => {
       overlay.remove();
@@ -1711,15 +1885,15 @@
     },
     truth: {
       title: '真相',
-      text: '你签了林秋的原稿。\n案子见报。郑维和马国强被调查，三家家属收到迟到的道歉。\n网站当晚被关停。最后一页是郑维的留言：“你也会出现在明天的讣告里。”'
+      text: '你签了林秋的原稿。\n赵国强事故材料公开，郑维和马国强接受调查，三起失踪案重启核查。报道同时写明：三人的结局仍待查，不用猜测填补空白。\n网站当晚被关停。最后一页是郑维的留言：“你也会出现在明天的讣告里。”'
     },
     witness: {
       title: '证人',
-      text: '你签了隐去赵敏姓名的版本。\n真相见报，赵敏安全离开沅川。\n郑维在留言里只写了一句话：“你还是签了。”'
+      text: '你签了证人保护版。\n事故材料与三案复核请求公开，赵敏与夜班工人的身份从公开文本中隐去，三起失踪案重启核查。\n赵敏的新住址没有出现在网页上。她是否安全，不能由一张报纸保证。郑维只留下一句：“你还是签了。”'
     },
     silence: {
       title: '停刊',
-      text: '你删除了最后一版。\n网站下线，最后一版永远没有印出来。三个女人仍然“离家出走”，郑维仍然“德高望重”。\n最后一屏是 CMS 登录页：“值班编辑：无。”'
+      text: '你撤下待签任务，保留了最后一版清样。\n没有文章因这次操作印出。网站下线，三起失踪案仍写着“离家出走”，赵国强的事故材料仍未公开。\n最后一屏是 CMS 登录页：“值班编辑：无。”'
     }
   };
 
@@ -1769,7 +1943,7 @@
       const subs = {
         complicity: '网站还在运行。<br>明天的讣告上，是你的名字。',
         truth: '最后一版印出来了。<br>网站当晚关停。',
-        witness: '真相见报。<br>她安全离开了沅川。',
+        witness: '证人保护版已签发。<br>公开文本隐去了证人身份。',
         silence: '最后一版没有印出来。<br>网站已下线。'
       };
       sub.innerHTML = (state.ending && subs[state.ending]) || sub.dataset.base;
@@ -1777,7 +1951,7 @@
     if (endEl) {
       if (state.ending && ENDINGS[state.ending]) {
         endEl.classList.remove('hidden');
-        endEl.innerHTML = `已通关：<b>${escapeHtml(ENDINGS[state.ending].title)}</b>　·　${state.ending === 'truth' ? '真相见报，代价留下。' : state.ending === 'witness' ? '证人安全，真相见报。' : state.ending === 'silence' ? '最后一版没有印出来。' : '你安全了，但真相被埋了。'}`;
+        endEl.innerHTML = `已通关：<b>${escapeHtml(ENDINGS[state.ending].title)}</b>　·　${state.ending === 'truth' ? '真相见报，代价留下。' : state.ending === 'witness' ? '证人身份已隐去，三案重启核查。' : state.ending === 'silence' ? '最后一版没有印出来。' : '你安全了，但真相被埋了。'}`;
       } else {
         endEl.classList.add('hidden');
       }
@@ -1787,6 +1961,7 @@
   function resetProgress() {
     try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* 隐私模式忽略 */ }
     state.info = [];
+    state.sources = {};
     state.flags = {};
     state.ending = null;
     state.route = '/portal';
