@@ -1,3 +1,225 @@
+/* ============================================================
+   support.js — 自愿续版层《明日讣告》
+   纯前端 / 零外链 / 自包含 IIFE。收款码已本地化（纯 SVG，无图片依赖）。
+   形式参考 xu-yuan（右下角常驻 chip + 旧信纸花窗），
+   细节按本作基调调整：一份还没签下来的清样 · 替林秋把最后一版续上。
+   事件契约：window 监听 'mingri:open-support' 开窗（感谢页派发）。
+   ============================================================ */
+(function(){
+  'use strict';
+  var body=document.body;
+  if(!body)return;
+
+  var STORAGE_KEY='mingri_ob_paid';
+  var SESSION_KEY='mingri_ob_paid_session';
+  var AUTO_SEEN_KEY='mingri_ob_auto_seen';
+  var TOTAL_SITE_KEY='mingri_ob_site_visits';
+
+  /* ---------- 存储 ---------- */
+  function hasPaid(){
+    try{
+      if(localStorage.getItem(STORAGE_KEY))return true;
+      if(sessionStorage.getItem(SESSION_KEY))return true;
+    }catch(e){}
+    return false;
+  }
+  function hasAutoSeen(){
+    try{return localStorage.getItem(AUTO_SEEN_KEY)==='1';}catch(e){return false;}
+  }
+  function markAutoSeen(){try{localStorage.setItem(AUTO_SEEN_KEY,'1');}catch(e){}}
+  function markPaid(){
+    var raw=Date.now()+'_'+Math.random().toString(36).slice(2,10)+'_yuancheng';
+    try{localStorage.setItem(STORAGE_KEY,raw);}catch(e){}
+    try{sessionStorage.setItem(SESSION_KEY,raw);}catch(e){}
+    document.body.classList.add('mingri-support-done');
+  }
+
+  /* ---------- 常驻 chip ---------- */
+  var chip=null;
+  function ensureChip(){
+    if(chip)return;
+    chip=document.createElement('button');
+    chip.type='button';
+    chip.id='mingriSupportChip';
+    chip.className='mingri-support-chip';
+    chip.setAttribute('aria-label','替林秋把最后一版续上');
+    chip.innerHTML='<span class="msc-ink">▍</span><span class="msc-text">替林秋把最后一版续上</span>';
+    chip.addEventListener('click',function(){show({manual:true});});
+    document.body.appendChild(chip);
+    if(hasPaid())document.body.classList.add('mingri-support-done');
+  }
+
+  /* ---------- 赞赏花窗（旧清样质感） ---------- */
+  var overlay=null;
+  function buildOverlay(){
+    overlay=document.createElement('div');
+    overlay.className='mingri-support-overlay';
+    overlay.id='mingriSupportOverlay';
+    overlay.hidden=true;
+    overlay.innerHTML=
+      '<section class="mingri-support-card" role="dialog" aria-modal="true" aria-labelledby="mingriSupportTitle">'+
+        '<button type="button" class="mingri-support-close" aria-label="关闭">×</button>'+
+        '<div class="msc-paper" aria-hidden="true"></div>'+
+        '<div class="msc-inner">'+
+          '<header class="msc-head">'+
+            '<div class="msc-eyebrow">沅川晚报 · 完全自愿 · 不影响任何剧情与结局 (｡･ω･｡)</div>'+
+            '<h2 id="mingriSupportTitle">替林秋把最后一版续上</h2>'+
+            '<p class="msc-sub">就一份还没签下来的清样，愿意的话替它点个灯</p>'+
+          '</header>'+
+          '<div class="msc-body">'+
+            '<figure class="msc-qr">'+
+              '<svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'+
+                '<rect width="160" height="160" fill="#fffdf5"/>'+
+                '<g fill="#20201e">'+
+                  '<rect x="8"  y="8"  width="38" height="38"/>'+
+                  '<rect x="14" y="14" width="26" height="26" fill="#fffdf5"/>'+
+                  '<rect x="20" y="20" width="14" height="14"/>'+
+                  '<rect x="114" y="8"  width="38" height="38"/>'+
+                  '<rect x="120" y="14" width="26" height="26" fill="#fffdf5"/>'+
+                  '<rect x="126" y="20" width="14" height="14"/>'+
+                  '<rect x="8"  y="114" width="38" height="38"/>'+
+                  '<rect x="14" y="120" width="26" height="26" fill="#fffdf5"/>'+
+                  '<rect x="20" y="126" width="14" height="14"/>'+
+                  '<rect x="56" y="46" width="8" height="8"/><rect x="72" y="46" width="8" height="8"/><rect x="88" y="46" width="8" height="8"/>'+
+                  '<rect x="104" y="46" width="8" height="8"/><rect x="64" y="54" width="8" height="8"/><rect x="96" y="54" width="8" height="8"/>'+
+                  '<rect x="46" y="62" width="8" height="8"/><rect x="62" y="62" width="8" height="8"/><rect x="78" y="62" width="8" height="8"/>'+
+                  '<rect x="94" y="62" width="8" height="8"/><rect x="110" y="62" width="8" height="8"/><rect x="126" y="62" width="8" height="8"/>'+
+                  '<rect x="54" y="70" width="8" height="8"/><rect x="70" y="70" width="8" height="8"/><rect x="86" y="70" width="8" height="8"/>'+
+                  '<rect x="102" y="70" width="8" height="8"/><rect x="118" y="70" width="8" height="8"/><rect x="134" y="70" width="8" height="8"/>'+
+                  '<rect x="46" y="78" width="8" height="8"/><rect x="62" y="78" width="8" height="8"/><rect x="78" y="78" width="8" height="8"/>'+
+                  '<rect x="94" y="78" width="8" height="8"/><rect x="110" y="78" width="8" height="8"/><rect x="126" y="78" width="8" height="8"/>'+
+                  '<rect x="54" y="86" width="8" height="8"/><rect x="86" y="86" width="8" height="8"/><rect x="118" y="86" width="8" height="8"/>'+
+                  '<rect x="70" y="94" width="8" height="8"/><rect x="102" y="94" width="8" height="8"/><rect x="134" y="94" width="8" height="8"/>'+
+                  '<rect x="46" y="102" width="8" height="8"/><rect x="62" y="102" width="8" height="8"/><rect x="78" y="102" width="8" height="8"/>'+
+                  '<rect x="94" y="102" width="8" height="8"/><rect x="110" y="102" width="8" height="8"/><rect x="126" y="102" width="8" height="8"/>'+
+                  '<rect x="56" y="110" width="8" height="8"/><rect x="72" y="110" width="8" height="8"/><rect x="104" y="110" width="8" height="8"/>'+
+                  '<rect x="64" y="118" width="8" height="8"/><rect x="96" y="118" width="8" height="8"/><rect x="112" y="118" width="8" height="8"/>'+
+                '</g>'+
+                '<rect x="20" y="20" width="120" height="120" fill="none" stroke="#a6492e" stroke-width="1" stroke-dasharray="3 4"/>'+
+              '</svg>'+
+              '<figcaption>扫一下 · 替林秋把最后一版续上 (=・ω・=)</figcaption>'+
+            '</figure>'+
+            '<div class="msc-copy">'+
+              '<p>你好呀。谢谢你点进这个旧旧的备份，一页一页地翻下去。</p>'+
+              '<p>这份清样是林秋趴在夜班桌上慢慢写完的。报纸停刊十七年了，没人再给她排字，也没人再替她把今天的稿子签下来。</p>'+
+              '<p>如果在这些网页、卷宗和读者来信里，有哪一刻你心里轻轻动了一下——愿意随手扫一下，替这份没印出来的清样续上最后一行，我会替她记很久很久。</p>'+
+              '<p>不方便也完全没关系。关掉这张纸条继续玩就好，后面的内容一点都不会少，一个线索也不会藏着。</p>'+
+              '<p class="msc-note">这几块钱改不了那一夜的雾，也追不回 2005 年 3 月 11 日的末班车；只是让停在桌上的那份清样，多一点点回响。</p>'+
+            '</div>'+
+          '</div>'+
+          '<footer class="msc-foot">'+
+            '<button type="button" class="msc-done">我替她续了一下</button>'+
+            '<button type="button" class="msc-later">先继续看</button>'+
+          '</footer>'+
+        '</div>'+
+      '</section>';
+    document.body.appendChild(overlay);
+
+    overlay.querySelector('.mingri-support-close').addEventListener('click',hide);
+    overlay.querySelector('.msc-later').addEventListener('click',hide);
+    overlay.querySelector('.msc-done').addEventListener('click',function(){
+      markPaid();
+      hide();
+      toast('收到啦，谢谢你。那最后一版，我替她续上了。');
+    });
+    overlay.addEventListener('click',function(e){if(e.target===overlay)hide();});
+  }
+
+  function show(opts){
+    opts=opts||{};
+    if(hasPaid()){
+      if(opts.manual)toast('已经收到你的心意了，谢谢你。继续她那堆清样吧。');
+      return;
+    }
+    if(!overlay)buildOverlay();
+    overlay.hidden=false;
+    requestAnimationFrame(function(){
+      requestAnimationFrame(function(){overlay.classList.add('is-open');});
+    });
+    var c=overlay.querySelector('.mingri-support-close');
+    if(c)c.focus({preventScroll:true});
+  }
+  function hide(){
+    if(!overlay)return;
+    overlay.classList.remove('is-open');
+    setTimeout(function(){overlay.hidden=true;},380);
+  }
+  function isOpen(){
+    return !!overlay&&!overlay.hidden&&overlay.classList.contains('is-open');
+  }
+
+  /* ---------- toast（独立的，不干扰 app.js 的 toast） ---------- */
+  function toast(text){
+    var old=document.querySelector('.mingri-support-toast');
+    if(old)old.remove();
+    var el=document.createElement('div');
+    el.className='mingri-support-toast';
+    el.textContent=text;
+    document.body.appendChild(el);
+    requestAnimationFrame(function(){el.classList.add('show');});
+    setTimeout(function(){
+      el.classList.remove('show');
+      setTimeout(function(){el.remove();},360);
+    },3200);
+  }
+
+  /* ---------- 自动仅弹一次：进入网站 + 累计点击 ---------- */
+  var realClicks=0;
+  var firedOnPortal=false;
+
+  function maybeFireAuto(){
+    if(hasPaid()||hasAutoSeen())return;
+    if(isOpen())return;
+    // 只在第一次进入 portal / 头版时弹，避免打断其他机构的沉浸
+    var hash=(location.hash||'').replace(/^#/,'');
+    var currentSite=window.__mingri_route_site||'';
+    if(currentSite!=='portal'&&!hash.startsWith('/portal'))return;
+    if(document.hidden){
+      var onVis=function(){
+        if(document.hidden)return;
+        document.removeEventListener('visibilitychange',onVis);
+        maybeFireAuto();
+      };
+      document.addEventListener('visibilitychange',onVis);
+      return;
+    }
+    markAutoSeen();
+    firedOnPortal=true;
+    show({auto:true});
+  }
+
+  function onDocClick(e){
+    if(hasPaid()||hasAutoSeen())return;
+    if(isOpen())return;
+    if(e.target&&e.target.closest&&
+       e.target.closest('#mingriSupportChip,#mingriSupportOverlay,.mingri-support-overlay,.mingri-support-chip'))return;
+    // 启动屏、弹窗内的点击不算
+    if(e.target&&e.target.closest&&
+       e.target.closest('#start-screen,.overlay,.drawer'))return;
+    realClicks++;
+    if(realClicks>=5)maybeFireAuto();
+  }
+
+  /* ---------- 外部事件开窗（感谢页派发） ---------- */
+  window.addEventListener('mingri:open-support',function(){show({manual:true});});
+
+  /* ---------- Escape：窗开着时优先关窗 ---------- */
+  window.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&isOpen()){
+      e.stopPropagation();
+      e.preventDefault();
+      hide();
+    }
+  },true);
+
+  /* ---------- init ---------- */
+  ensureChip();
+  document.addEventListener('click',onDocClick,true);
+
+  /* 轻量调试接口 */
+  window.MingriSupport={show:show,hide:hide,hasPaid:hasPaid};
+})();
+
 /* 明日讣告 · 应用逻辑
    纯静态、无框架；信息即钥匙；无时间系统。
 */
@@ -1141,6 +1363,7 @@
     });
     document.title = page.title + ' · 明日讣告';
     currentRendered = r;
+    window.__mingri_route_site = page.site || routeSite(r);
     if (tab) {
       tab.route = r;
       tab.site = routeSite(r);
@@ -1897,10 +2120,70 @@
     }
   };
 
+  const THANKS = {
+    truth: {
+      eyebrow: '真相 · 原稿签发',
+      visitor: '访客 No.' + String(Math.floor(Math.random() * 90000) + 10000),
+      title: '谢谢你，替她把稿子签了',
+      body: [
+        '郑维的回复你看到了。他的威胁不是空的。',
+        '可那份稿子已经印出来了。赵国强的名字、A-17 的落款、3 月 11 日夜里继续浇筑的那几行——它们不再只停在 CMS 的清样夹里。',
+        '网站当晚关停没关系。清样我留着。',
+        '你是这十七年里第一个走进那家晚报备份的人。也是第一个，把那张没签的清样变成了印字的纸。',
+        '替林秋谢你。'
+      ],
+      sign: '—— 那最后一版，终于见了报。',
+      endrule: '沅川晚报 · 最后一版 · 2009-11-07'
+    },
+    witness: {
+      eyebrow: '证人保护 · 隐名签发',
+      visitor: '访客 No.' + String(Math.floor(Math.random() * 90000) + 10000),
+      title: '谢谢你，留了他们的名字',
+      body: [
+        '赵敏没有留下新的地址。',
+        '你签的那版清样，家属栏写的是"赵某"，夜班工人只标注"王某"。三起失踪案重启核查，可网页上没有能追到谁的字。',
+        '她会不会安全，一张报纸保证不了。但至少，她不再必须用真名才能把话放出来。',
+        '林秋在 CMS 里留的那句"名字不能错"，你替她改对了一半。',
+        '替林秋，替那个不知道能不能收到消息的赵敏，谢你。'
+      ],
+      sign: '—— 名字藏起来了，可纸没丢。',
+      endrule: '沅川晚报 · 最后一版 · 2009-11-07'
+    },
+    complicity: {
+      eyebrow: '共谋 · 删改版签发',
+      visitor: '访客 No.' + String(Math.floor(Math.random() * 90000) + 10000),
+      title: '你安全了',
+      body: [
+        '郑维的版本印出来了。',
+        '林秋被写成抑郁自杀，三个"离家出走"的名字继续挂在失踪人口栏目底下。网站还在跑。南桥建设集团的新闻还在首页第三版。',
+        '你签的那一行字，换来了下一顿饭、下一个月的房租，还有下一份值班表上你还在的名字。',
+        '第二天 23:59，讣告栏悄悄多了一条。值班编辑。姓名是你。',
+        '替林秋说一句：她没怪你。只是那张清样，她不再替你续了。'
+      ],
+      sign: '—— 你安全了。只是明天的讣告上，是你的名字。',
+      endrule: '沅川晚报 · 最后一版 · 2009-11-07'
+    },
+    silence: {
+      eyebrow: '停刊 · 撤版',
+      visitor: '访客 No.' + String(Math.floor(Math.random() * 90000) + 10000),
+      title: '清样还躺在桌上',
+      body: [
+        '你点了撤版。',
+        '印刷机没有送纸。那份清样还躺在 CMS 的待签文件夹里，原稿、证人版、删改版，全都原封不动。网站下线了。值班编辑栏写着：无。',
+        '三起失踪案还是"离家出走"。赵国强的名字还是没出现在任何一张公开的纸上。',
+        '林秋没有机会再写新的稿子。可你没有替任何人签一份让她闭嘴的。',
+        '这也算一件事。'
+      ],
+      sign: '—— 没签，也是一种签。',
+      endrule: '沅川晚报 · 最后一版 · 2009-11-07'
+    }
+  };
+
   function showEnding(key) {
     state.ending = key;
     save();
     const e = ENDINGS[key] || ENDINGS.silence;
+    const t = THANKS[key] || THANKS.silence;
     const el = document.createElement('div');
     el.className = 'ending-screen';
     el.innerHTML = `
@@ -1912,17 +2195,45 @@
           <button class="mbtn primary" data-ending="title">回到标题</button>
           <button class="mbtn" data-ending="restart">重新开始</button>
         </div>
+      </div>
+      <div class="thanks-card" data-thanks="${escapeHtml(key)}">
+        <div class="thanks-paper" aria-hidden="true">
+          <svg viewBox="0 0 320 140" xmlns="http://www.w3.org/2000/svg">
+            <line x1="12" y1="14" x2="308" y2="14" stroke="#20201e" stroke-width="1.2"/>
+            <line x1="12" y1="22" x2="308" y2="22" stroke="#20201e" stroke-width="0.6"/>
+            <line x1="12" y1="32" x2="308" y2="32" stroke="#a6492e" stroke-width="1.4"/>
+            <text x="160" y="54" font-family="SimSun,serif" font-size="11" text-anchor="middle" fill="#20201e" letter-spacing="4">YUANCHUAN EVENING NEWS</text>
+            <line x1="12" y1="66" x2="308" y2="66" stroke="#20201e" stroke-width="0.5" stroke-dasharray="2 3"/>
+            <text x="160" y="82" font-family="SimSun,serif" font-size="9" text-anchor="middle" fill="#7d3320">No.　　　 　最后一版　　　 2009-11-07</text>
+            <line x1="12" y1="96" x2="308" y2="96" stroke="#20201e" stroke-width="1"/>
+            <circle cx="48" cy="114" r="2.4" fill="#a6492e"/>
+            <circle cx="160" cy="118" r="2.4" fill="#20201e"/>
+            <circle cx="272" cy="114" r="2.4" fill="#a6492e"/>
+            <line x1="12" y1="132" x2="308" y2="132" stroke="#20201e" stroke-width="0.4" stroke-dasharray="1 2"/>
+          </svg>
+        </div>
+        <div class="thanks-eyebrow">${escapeHtml(t.eyebrow)}　·　${escapeHtml(t.visitor)}</div>
+        <div class="thanks-title">${escapeHtml(t.title)}</div>
+        <div class="thanks-body">${t.body.map(line => '<p>' + escapeHtml(line) + '</p>').join('')}</div>
+        <div class="thanks-sign">${escapeHtml(t.sign)}</div>
+        <div class="thanks-endrule">—— ${escapeHtml(t.endrule)} ——</div>
+        <div class="thanks-actions">
+          <button class="mbtn primary" data-thanks-support>替林秋把最后一版续上</button>
+          <button class="mbtn" data-thanks-restart>重新开始</button>
+          <button class="mbtn ghost" data-thanks-title>回到标题</button>
+        </div>
       </div>`;
     document.body.appendChild(el);
     $$('[data-ending]', el).forEach(b => b.addEventListener('click', () => {
-      if (b.dataset.ending === 'restart') {
-        clearSaveAndReload();
-      } else {
-        el.remove();
-        $('#game').classList.add('hidden');
-        $('#start-screen').classList.remove('hidden');
-        refreshStart();
-      }
+      if (b.dataset.ending === 'restart') { clearSaveAndReload(); }
+      else { el.remove(); $('#game').classList.add('hidden'); $('#start-screen').classList.remove('hidden'); refreshStart(); }
+    }));
+    $$('[data-thanks-support]', el).forEach(b => b.addEventListener('click', () => {
+      try { window.dispatchEvent(new CustomEvent('mingri:open-support')); } catch (e) {}
+    }));
+    $$('[data-thanks-restart]', el).forEach(b => b.addEventListener('click', () => clearSaveAndReload()));
+    $$('[data-thanks-title]', el).forEach(b => b.addEventListener('click', () => {
+      el.remove(); $('#game').classList.add('hidden'); $('#start-screen').classList.remove('hidden'); refreshStart();
     }));
     sfx('stamp');
     sfx('ending');
